@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The window behind the Compose UI, shown while the app starts; values-night has the dark one. -->
-    <style name="Theme.DrinkWater" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The window behind the Compose UI, shown while the app starts, in the app's own background colour (Theme.kt);
+         values-night has the dark one. -->
+    <style name="Theme.DrinkWater" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFEEF3F5</item>
+    </style>
 </resources>

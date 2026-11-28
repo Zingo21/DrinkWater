@@ -17,7 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
 import androidx.compose.material.CircularProgressIndicator
-import androidx.compose.material.ContentAlpha
+import androidx.compose.material.Icon
+import androidx.compose.material.TextFieldDefaults
+import org.erbeenjoyers.drinkwater.muted
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
@@ -76,13 +78,16 @@ fun AuthScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 400.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("DrinkWater", style = MaterialTheme.typography.h4)
-            Spacer(Modifier.height(8.dp))
+            Icon(DropIcon, contentDescription = null, tint = MaterialTheme.colors.primary, modifier = Modifier.size(56.dp))
+            Spacer(Modifier.height(12.dp))
+            Text("DrinkWater", style = MaterialTheme.typography.h2)
+            Spacer(Modifier.height(4.dp))
             Text(
                 if (registering) "Create an account" else "Log in to your account",
-                style = MaterialTheme.typography.subtitle1,
+                style = MaterialTheme.typography.body1,
+                color = MaterialTheme.colors.muted,
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(32.dp))
 
             OutlinedTextField(
                 value = username,
@@ -98,6 +103,7 @@ fun AuthScreen(
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Next,
                 ),
+                colors = TextFieldDefaults.outlinedTextFieldColors(backgroundColor = MaterialTheme.colors.surface),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
@@ -113,6 +119,7 @@ fun AuthScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
+                colors = TextFieldDefaults.outlinedTextFieldColors(backgroundColor = MaterialTheme.colors.surface),
                 modifier = Modifier.fillMaxWidth(),
             )
             if (registering) {
@@ -134,9 +141,15 @@ fun AuthScreen(
             }
 
             Spacer(Modifier.height(24.dp))
-            Button(onClick = submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Button(
+                onClick = submit,
+                enabled = canSubmit,
+                elevation = flat(),
+                colors = waterButton(),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) {
                 if (state.busy) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.size(20.dp), color = MaterialTheme.colors.onPrimary, strokeWidth = 2.dp)
                 } else {
                     Text(if (registering) "Create account" else "Log in")
                 }
@@ -154,6 +167,7 @@ fun AuthScreen(
                 Text(
                     "Forgot your password? Ask whoever runs the DrinkWater server to reset it.",
                     style = MaterialTheme.typography.caption,
+                    color = MaterialTheme.colors.muted,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -181,7 +195,7 @@ fun AuthScreen(
                 Text(
                     version,
                     style = MaterialTheme.typography.caption,
-                    color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
+                    color = MaterialTheme.colors.muted,
                     textAlign = TextAlign.Center,
                 )
             }

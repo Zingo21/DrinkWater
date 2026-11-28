@@ -1,25 +1,27 @@
 package org.erbeenjoyers.drinkwater.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Button
 import androidx.compose.material.CircularProgressIndicator
-import androidx.compose.material.LinearProgressIndicator
+import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.OutlinedButton
-import androidx.compose.material.RadioButton
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,14 +30,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.erbeenjoyers.drinkwater.HomeState
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.StatsDto
+import org.erbeenjoyers.drinkwater.muted
+import org.erbeenjoyers.drinkwater.shallow
 
 /** A small glass, a glass, a can and a bottle. */
 private val AMOUNTS_ML = listOf(150, DEFAULT_AMOUNT_ML, 330, 500)
@@ -49,7 +55,7 @@ fun DrinkScreen(
     onRetry: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -57,15 +63,15 @@ fun DrinkScreen(
             state.loading -> CircularProgressIndicator()
 
             state.loadError != null -> {
-                Text(state.loadError, color = MaterialTheme.colors.error)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry) { Text("Try again") }
+                Text(state.loadError, color = MaterialTheme.colors.error, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text("Try again") }
             }
 
             state.drinks.isEmpty() -> {
-                Text("There are no drinks to log yet.")
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry) { Text("Refresh") }
+                Text("There are no drinks to log yet.", textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text("Refresh") }
             }
 
             else -> DrinkPicker(state, stats, onLogDrink)
@@ -83,75 +89,82 @@ private fun ColumnScope.DrinkPicker(
     var amountMl by rememberSaveable { mutableStateOf(DEFAULT_AMOUNT_ML) }
     val selected = state.drinks.firstOrNull { it.id == selectedId } ?: state.drinks.first()
 
-    if (stats != null) {
-        TodayProgress(stats)
-        Spacer(Modifier.height(32.dp))
-    }
-
-    // With a single drink there is nothing to choose between, so only the button is shown.
-    if (state.drinks.size > 1) {
-        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-            items(state.drinks, key = { it.id }) { drink ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = drink.id == selected.id,
-                            role = Role.RadioButton,
-                            onClick = { selectedId = drink.id },
-                        )
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = drink.id == selected.id, onClick = null)
-                    Text(drink.name, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.body1)
-                }
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-    }
-
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AMOUNTS_ML.forEach { amount ->
-            val isSelected = amount == amountMl
-            val modifier = Modifier.weight(1f).semantics { this.selected = isSelected }
-            val padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-            if (isSelected) {
-                Button(onClick = {}, modifier = modifier, contentPadding = padding) { Text("$amount ml", maxLines = 1) }
-            } else {
-                OutlinedButton(onClick = { amountMl = amount }, modifier = modifier, contentPadding = padding) {
-                    Text("$amount ml", maxLines = 1)
-                }
-            }
-        }
-    }
+    Today(stats, Modifier.fillMaxWidth().weight(1f))
     Spacer(Modifier.height(16.dp))
+
+    // With a single drink there is nothing to choose between, so only the amounts are shown.
+    if (state.drinks.size > 1) {
+        LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(state.drinks, key = { it.id }) { drink ->
+                val isSelected = drink.id == selected.id
+                val colors = MaterialTheme.colors
+                Text(
+                    drink.name,
+                    style = MaterialTheme.typography.subtitle2,
+                    color = if (isSelected) colors.onPrimary else colors.primary,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (isSelected) colors.primary else colors.shallow)
+                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { selectedId = drink.id })
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+
+    Segmented(AMOUNTS_ML, selected = amountMl, label = { "$it ml" }, onSelect = { amountMl = it })
+    Spacer(Modifier.height(12.dp))
 
     Button(
         onClick = { onLogDrink(selected, amountMl) },
         enabled = !state.logging,
-        modifier = Modifier.fillMaxWidth().height(72.dp),
+        elevation = flat(),
+        colors = waterButton(),
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth().height(64.dp),
     ) {
         if (state.logging) {
-            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(24.dp), color = MaterialTheme.colors.onPrimary, strokeWidth = 2.dp)
         } else {
-            Text("I drank $amountMl ml ${selected.name}", style = MaterialTheme.typography.h6)
+            Icon(DropIcon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("I drank $amountMl ml ${selected.name}", style = MaterialTheme.typography.h5, maxLines = 1)
         }
     }
 }
 
+/** Today's water in the tank, with the number in it; an empty tank until the stats have loaded. */
 @Composable
-private fun TodayProgress(stats: StatsDto) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("${stats.todayMl} ml", style = MaterialTheme.typography.h4)
-        Text(
-            if (stats.todayMl >= stats.goalMl) "Today's goal of ${stats.goalMl} ml reached" else "of ${stats.goalMl} ml today",
-            style = MaterialTheme.typography.body2,
-        )
-        Spacer(Modifier.height(12.dp))
-        LinearProgressIndicator(
-            progress = (stats.todayMl.toFloat() / stats.goalMl).coerceIn(0f, 1f),
-            modifier = Modifier.fillMaxWidth().height(8.dp),
-        )
+private fun Today(stats: StatsDto?, modifier: Modifier) {
+    val level = if (stats == null) 0f else stats.todayMl.toFloat() / stats.goalMl
+    WaterTank(level, modifier.heightIn(min = 220.dp)) { onWater ->
+        if (stats == null) return@WaterTank
+        val colors = MaterialTheme.colors
+        val strong = if (onWater) Color.White else colors.onSurface
+        val soft = if (onWater) Color.White.copy(alpha = 0.92f) else colors.muted
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row {
+                Text(
+                    "${stats.todayMl}",
+                    style = MaterialTheme.typography.h1.copy(fontSize = 76.sp, lineHeight = 80.sp),
+                    color = strong,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Text(" ml", style = MaterialTheme.typography.h4, color = strong, modifier = Modifier.alignByBaseline())
+            }
+            Text(
+                if (stats.todayMl >= stats.goalMl) "Today's goal of ${stats.goalMl} ml reached" else "of ${stats.goalMl} ml today",
+                style = MaterialTheme.typography.body1,
+                color = soft,
+            )
+        }
+        if (stats.streakDays > 0) {
+            StreakMark(
+                stats.streakDays,
+                text = if (stats.streakDays == 1) "1 day in a row" else "${stats.streakDays} days in a row",
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
+            )
+        }
     }
 }
