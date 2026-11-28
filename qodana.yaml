@@ -8,3 +8,10 @@ profile:
   name: qodana.recommended
 include:
   - name: CheckDependencyLicenses
+
+# Compose functions are named like classes (`WaterTank`, `DrinkScreen`), which Kotlin's naming inspection only knows
+# to allow where the IDE has the Compose plugin; Qodana doesn't, so it would flag every one of them.
+exclude:
+  - name: FunctionName
+    paths:
+      - composeApp/src
