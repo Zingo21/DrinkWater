@@ -12,6 +12,9 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF3F5">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1A22">
     <meta name="color-scheme" content="light dark">
+    <!-- The app's fonts (Theme.kt), fetched while the app itself loads; main.kt waits for them before drawing. -->
+    <link rel="preload" href="composeResources/drinkwater.composeapp.generated.resources/font/fredoka.ttf" as="fetch" crossorigin>
+    <link rel="preload" href="composeResources/drinkwater.composeapp.generated.resources/font/figtree.ttf" as="fetch" crossorigin>
     <style>
         html, body { margin: 0; height: 100%; overflow: hidden; background: #EEF3F5; color: #0F2E3A; }
         /* So a dark device doesn't flash white while the app loads; the app then draws its own background. */
