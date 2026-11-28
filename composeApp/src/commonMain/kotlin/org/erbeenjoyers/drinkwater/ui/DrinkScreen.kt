@@ -18,13 +18,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
+import androidx.compose.material.OutlinedTextField
+import androidx.compose.material.TextButton
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import org.erbeenjoyers.drinkwater.api.MAX_AMOUNT_ML
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,13 +58,23 @@ import org.erbeenjoyers.drinkwater.shallow
 /** A small glass, a glass, a can and a bottle. */
 private val AMOUNTS_ML = listOf(150, DEFAULT_AMOUNT_ML, 330, 500)
 
-/** [stats] is null until it has been loaded; the screen works without it. */
+/** The amount picker's last option, the user's own amount; stands in for it among [AMOUNTS_ML]. */
+private const val CUSTOM = -1
+
+/**
+ * [stats] is null until it has been loaded; the screen works without it.
+ *
+ * @param customAmountMl the amount the user typed in last time (see [org.erbeenjoyers.drinkwater.CustomAmountStore]),
+ *   or null when they never did.
+ */
 @Composable
 fun DrinkScreen(
     state: HomeState,
     stats: StatsDto?,
     onLogDrink: (drink: DrinkDto, amountMl: Int) -> Unit,
     onRetry: () -> Unit,
+    customAmountMl: Int? = null,
+    onCustomAmountChange: (Int) -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -74,7 +96,7 @@ fun DrinkScreen(
                 Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text("Refresh") }
             }
 
-            else -> DrinkPicker(state, stats, onLogDrink)
+            else -> DrinkPicker(state, stats, onLogDrink, customAmountMl, onCustomAmountChange)
         }
     }
 }
@@ -84,9 +106,14 @@ private fun ColumnScope.DrinkPicker(
     state: HomeState,
     stats: StatsDto?,
     onLogDrink: (drink: DrinkDto, amountMl: Int) -> Unit,
+    customAmountMl: Int?,
+    onCustomAmountChange: (Int) -> Unit,
 ) {
     var selectedId by rememberSaveable { mutableStateOf<Int?>(null) }
-    var amountMl by rememberSaveable { mutableStateOf(DEFAULT_AMOUNT_ML) }
+    // One of AMOUNTS_ML, or CUSTOM.
+    var amountChoice by rememberSaveable { mutableStateOf(DEFAULT_AMOUNT_ML) }
+    var typingAmount by rememberSaveable { mutableStateOf(false) }
+    val amountMl = if (amountChoice == CUSTOM) customAmountMl ?: DEFAULT_AMOUNT_ML else amountChoice
     val selected = state.drinks.firstOrNull { it.id == selectedId } ?: state.drinks.first()
 
     Today(stats, Modifier.fillMaxWidth().weight(1f))
@@ -113,7 +140,34 @@ private fun ColumnScope.DrinkPicker(
         Spacer(Modifier.height(12.dp))
     }
 
-    Segmented(AMOUNTS_ML, selected = amountMl, label = { "$it ml" }, onSelect = { amountMl = it })
+    Segmented(
+        AMOUNTS_ML + CUSTOM,
+        selected = amountChoice,
+        label = { if (it != CUSTOM) "$it ml" else if (customAmountMl != null) "$customAmountMl ml" else "Other" },
+        onSelect = { choice ->
+            // The user's own amount is typed in the first time, and changed by tapping it once it is chosen.
+            if (choice == CUSTOM && (customAmountMl == null || amountChoice == CUSTOM)) typingAmount = true
+            amountChoice = choice
+        },
+    )
+    if (typingAmount) {
+        AmountDialog(
+            current = customAmountMl,
+            onSave = { amount ->
+                typingAmount = false
+                if (amount in AMOUNTS_ML) {
+                    amountChoice = amount
+                } else {
+                    onCustomAmountChange(amount)
+                    amountChoice = CUSTOM
+                }
+            },
+            onDismiss = {
+                typingAmount = false
+                if (customAmountMl == null) amountChoice = DEFAULT_AMOUNT_ML
+            },
+        )
+    }
     Spacer(Modifier.height(12.dp))
 
     Button(
@@ -167,4 +221,42 @@ private fun Today(stats: StatsDto?, modifier: Modifier) {
             )
         }
     }
+}
+
+/** Any amount the server takes, for drinks that aren't one of the usual sizes. */
+@Composable
+private fun AmountDialog(current: Int?, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(current?.toString() ?: "") }
+    val amount = text.toIntOrNull()?.takeIf { it in 1..MAX_AMOUNT_ML }
+    val save = { if (amount != null) onSave(amount) }
+    // Straight to the keyboard: typing a number is the only thing to do here.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) { focus.requestFocus() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Other amount") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { new -> text = new.filter { it.isDigit() }.take(4) },
+                    label = { Text("Millilitres") },
+                    singleLine = true,
+                    isError = text.isNotEmpty() && amount == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                    modifier = Modifier.focusRequester(focus),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Between 1 and $MAX_AMOUNT_ML ml",
+                    style = MaterialTheme.typography.caption,
+                    color = if (text.isNotEmpty() && amount == null) MaterialTheme.colors.error else MaterialTheme.colors.muted,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = save, enabled = amount != null) { Text("Use") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

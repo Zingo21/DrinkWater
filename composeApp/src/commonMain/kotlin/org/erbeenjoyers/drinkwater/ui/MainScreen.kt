@@ -70,6 +70,8 @@ fun MainScreen(
     shareLink: ((String) -> Unit)? = null,
     theme: ThemeChoice = ThemeChoice.System,
     onThemeChange: (ThemeChoice) -> Unit = {},
+    customAmountMl: Int? = null,
+    onCustomAmountChange: (Int) -> Unit = {},
 ) {
     var choosingTheme by remember { mutableStateOf(false) }
     if (choosingTheme) {
@@ -204,6 +206,8 @@ fun MainScreen(
                         stats = viewModel.stats.stats,
                         onLogDrink = viewModel::logDrink,
                         onRetry = viewModel::loadDrinks,
+                        customAmountMl = customAmountMl,
+                        onCustomAmountChange = onCustomAmountChange,
                     )
 
                     Tab.Stats -> StatsScreen(

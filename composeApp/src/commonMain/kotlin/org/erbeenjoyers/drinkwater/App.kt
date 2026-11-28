@@ -52,6 +52,8 @@ fun App(
 ) {
     val themes = remember(settings) { ThemeStore(settings) }
     var theme by remember { mutableStateOf(themes.load()) }
+    val customAmounts = remember(settings) { CustomAmountStore(settings) }
+    var customAmountMl by remember { mutableStateOf(customAmounts.load()) }
     DrinkWaterTheme(theme) {
         val dark = !MaterialTheme.colors.isLight
         LaunchedEffect(dark) { onDarkTheme(dark) }
@@ -108,6 +110,11 @@ fun App(
                         onThemeChange = { choice ->
                             themes.save(choice)
                             theme = choice
+                        },
+                        customAmountMl = customAmountMl,
+                        onCustomAmountChange = { amount ->
+                            customAmounts.save(amount)
+                            customAmountMl = amount
                         },
                     )
                 }

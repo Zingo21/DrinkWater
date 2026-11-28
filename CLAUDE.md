@@ -124,7 +124,8 @@ Code catches `Exception` for expected failures; the shared client turns transpor
 failed fetch is a `kotlin.Error`) into `ServerUnreachable`, so those are caught too.
 Platform pieces are injected as interfaces from `MainActivity` / `MainViewController`: `PushRegistration`,
 `ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (Keystore-encrypted prefs on Android, Keychain on
-iOS) used by `SessionStore`, `ReminderStore` and `ServerUrlStore`.
+iOS) used by `SessionStore`, `ReminderStore`, `ServerUrlStore`, `ThemeStore` and `CustomAmountStore` (the drink
+screen's last amount option, which the user types in).
 
 **Theme.** `Theme.kt`: `DrinkWaterTheme` picks the app's light or dark palette from the `ThemeChoice` in `ThemeStore`
 (device setting by default, `isSystemInDarkTheme`), chosen under Appearance in the account menu. Water blue is the one
