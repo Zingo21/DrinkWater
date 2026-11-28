@@ -12,13 +12,18 @@ import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.erbeenjoyers.drinkwater.shallow
 import org.erbeenjoyers.drinkwater.NotificationPrompt
 
 /** Invites the user to turn on notifications, or on an iPhone tells them how to make that possible. */
 @Composable
 fun NotificationBanner(state: NotificationPrompt.State, onTurnOn: () -> Unit, onDismiss: () -> Unit) {
     if (state == NotificationPrompt.State.HIDDEN) return
-    Surface(color = MaterialTheme.colors.primary.copy(alpha = 0.08f), modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = MaterialTheme.colors.shallow,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp),
+    ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
             Text(
                 when (state) {

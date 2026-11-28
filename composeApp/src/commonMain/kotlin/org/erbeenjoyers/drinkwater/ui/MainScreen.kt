@@ -21,10 +21,13 @@ import androidx.compose.material.Divider
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.TopAppBar
+import androidx.compose.material.Snackbar
+import androidx.compose.material.SnackbarHost
+import androidx.compose.ui.unit.dp
+import org.erbeenjoyers.drinkwater.muted
+import org.erbeenjoyers.drinkwater.shallow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -44,8 +47,8 @@ import org.erbeenjoyers.drinkwater.ThemeChoice
 import org.erbeenjoyers.drinkwater.api.UserDto
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    Drink("Drink", Icons.Filled.Home),
-    Stats("Stats", Icons.Filled.DateRange),
+    Drink("Drink", DropIcon),
+    Stats("Stats", BarsIcon),
     Friends("Friends", Icons.Filled.Person),
     Feed("Feed", Icons.Filled.Notifications),
 }
@@ -95,19 +98,36 @@ fun MainScreen(
 
     Scaffold(
         scaffoldState = scaffoldState,
+        backgroundColor = MaterialTheme.colors.background,
+        snackbarHost = { host ->
+            SnackbarHost(host) { data ->
+                Snackbar(
+                    data,
+                    backgroundColor = MaterialTheme.colors.onBackground,
+                    contentColor = MaterialTheme.colors.background,
+                    actionColor = MaterialTheme.colors.primary,
+                    shape = MaterialTheme.shapes.small,
+                    elevation = 0.dp,
+                )
+            }
+        },
         topBar = {
+            // The page's own colour rather than a coloured bar: the water on each screen is what should stand out.
             TopAppBar(
-                title = { Text("Hi, ${user.username}") },
+                title = { Text("Hi, ${user.username}", style = MaterialTheme.typography.h4) },
+                backgroundColor = MaterialTheme.colors.background,
+                contentColor = MaterialTheme.colors.onBackground,
+                elevation = 0.dp,
                 actions = {
                     if (viewModel.canRemind) {
                         IconButton(onClick = { editingReminders = true }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Reminders")
+                            Icon(Icons.Filled.Settings, contentDescription = "Reminders", tint = MaterialTheme.colors.muted)
                         }
                     }
                     Box {
                         var menuOpen by remember { mutableStateOf(false) }
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Filled.AccountCircle, contentDescription = "Account")
+                            Icon(Icons.Filled.AccountCircle, contentDescription = "Account", tint = MaterialTheme.colors.muted)
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(onClick = {
@@ -143,19 +163,24 @@ fun MainScreen(
             )
         },
         bottomBar = {
-            BottomNavigation {
-                Tab.entries.forEach { item ->
-                    val requests = if (item == Tab.Friends) viewModel.friends.incoming.size else 0
-                    BottomNavigationItem(
-                        selected = tab == item,
-                        onClick = { tab = item },
-                        label = { Text(item.label) },
-                        icon = {
-                            BadgedBox(badge = { if (requests > 0) Badge { Text(requests.toString()) } }) {
-                                Icon(item.icon, contentDescription = null)
-                            }
-                        },
-                    )
+            Column {
+                Divider(color = MaterialTheme.colors.shallow)
+                BottomNavigation(backgroundColor = MaterialTheme.colors.surface, elevation = 0.dp) {
+                    Tab.entries.forEach { item ->
+                        val requests = if (item == Tab.Friends) viewModel.friends.incoming.size else 0
+                        BottomNavigationItem(
+                            selected = tab == item,
+                            onClick = { tab = item },
+                            selectedContentColor = MaterialTheme.colors.primary,
+                            unselectedContentColor = MaterialTheme.colors.muted,
+                            label = { Text(item.label) },
+                            icon = {
+                                BadgedBox(badge = { if (requests > 0) Badge { Text(requests.toString()) } }) {
+                                    Icon(item.icon, contentDescription = null)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         },

@@ -1,6 +1,23 @@
 package org.erbeenjoyers.drinkwater.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import org.erbeenjoyers.drinkwater.midWater
+import org.erbeenjoyers.drinkwater.muted
+import org.erbeenjoyers.drinkwater.shallow
+import org.erbeenjoyers.drinkwater.sun
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +32,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,7 +39,6 @@ import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Divider
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
@@ -72,7 +87,7 @@ fun StatsScreen(
             } else {
                 Text(state.loadError, color = MaterialTheme.colors.error)
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry) { Text("Try again") }
+                Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text("Try again") }
             }
         }
         return
@@ -80,38 +95,29 @@ fun StatsScreen(
 
     var editingGoal by remember { mutableStateOf(false) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
         item(key = "today") {
             Today(stats, onChangeGoal = { editingGoal = true })
         }
 
         item(key = "week") {
-            SectionHeader("Last 7 days")
+            SectionTitle("Last 7 days")
             WeekChart(stats)
         }
 
-        item(key = "recent-header") { SectionHeader("Latest drinks") }
+        item(key = "recent-header") { SectionTitle("Latest drinks") }
         if (state.recent.isEmpty()) {
             item(key = "no-drinks") {
-                Text("Nothing logged yet.", style = MaterialTheme.typography.body2)
+                Text("Nothing logged yet. Drinks you log show up here.", style = MaterialTheme.typography.body2, color = MaterialTheme.colors.muted)
             }
-        }
-        items(state.recent, key = { it.id }) { entry ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "${entry.amountMl} ml ${entry.drink.name}",
-                        style = MaterialTheme.typography.body1,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        Instant.fromEpochMilliseconds(entry.timestamp).dayAndClockTime(),
-                        style = MaterialTheme.typography.caption,
-                        color = mutedText(),
-                    )
+        } else {
+            item(key = "recent") {
+                RowGroup {
+                    state.recent.forEachIndexed { index, entry ->
+                        if (index > 0) RowDivider()
+                        LoggedDrink(entry, enabled = !state.working, onDelete = { onDeleteDrink(entry) })
+                    }
                 }
-                TextButton(onClick = { onDeleteDrink(entry) }, enabled = !state.working) { Text("Remove") }
             }
         }
     }
@@ -129,30 +135,62 @@ fun StatsScreen(
 @Composable
 private fun Today(stats: StatsDto, onChangeGoal: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Text("Today", style = MaterialTheme.typography.subtitle2, color = MaterialTheme.colors.primary)
-        Spacer(Modifier.height(4.dp))
-        Text("${stats.todayMl} ml", style = MaterialTheme.typography.h3)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (stats.todayMl >= stats.goalMl) "Goal of ${stats.goalMl} ml reached" else "of ${stats.goalMl} ml",
-                style = MaterialTheme.typography.body2,
-                modifier = Modifier.weight(1f),
-            )
+        SectionTitle("Today") {
             TextButton(onClick = onChangeGoal) { Text("Change goal") }
         }
-        LinearProgressIndicator(
-            progress = (stats.todayMl.toFloat() / stats.goalMl).coerceIn(0f, 1f),
-            modifier = Modifier.fillMaxWidth().height(8.dp),
-        )
+        Row {
+            Text("${stats.todayMl}", style = MaterialTheme.typography.h2, modifier = Modifier.alignByBaseline())
+            Text(
+                if (stats.todayMl >= stats.goalMl) "  ml, goal of ${stats.goalMl} ml reached" else "  of ${stats.goalMl} ml",
+                style = MaterialTheme.typography.body1,
+                color = MaterialTheme.colors.muted,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        WaterBar(stats.todayMl.toFloat() / stats.goalMl, height = 12.dp)
         Spacer(Modifier.height(16.dp))
-        Text(
-            when (stats.streakDays) {
-                0 -> "No streak yet. Reach your goal today to start one."
-                1 -> "1 day in a row with your goal reached"
-                else -> "${stats.streakDays} days in a row with your goal reached"
-            },
-            style = MaterialTheme.typography.body1,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (stats.streakDays > 0) {
+                Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colors.sun, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                when (stats.streakDays) {
+                    0 -> "No streak yet. Reach your goal today to start one."
+                    1 -> "1 day in a row with your goal reached"
+                    else -> "${stats.streakDays} days in a row with your goal reached"
+                },
+                style = MaterialTheme.typography.body1,
+            )
+        }
+    }
+}
+
+/** One logged drink, with the way to take it back. */
+@Composable
+private fun LoggedDrink(entry: DrinkLogEntryDto, enabled: Boolean, onDelete: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colors.shallow), contentAlignment = Alignment.Center) {
+            Icon(DropIcon, contentDescription = null, tint = MaterialTheme.colors.primary, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "${entry.amountMl} ml ${entry.drink.name}",
+                style = MaterialTheme.typography.subtitle1,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                Instant.fromEpochMilliseconds(entry.timestamp).dayAndClockTime(),
+                style = MaterialTheme.typography.caption,
+                color = MaterialTheme.colors.muted,
+            )
+        }
+        IconButton(onClick = onDelete, enabled = enabled) {
+            Icon(Icons.Filled.Close, contentDescription = "Remove ${entry.amountMl} ml ${entry.drink.name}", tint = MaterialTheme.colors.muted)
+        }
     }
 }
 
@@ -170,11 +208,12 @@ private fun WeekChart(stats: StatsDto) {
     val scaleMax = maxOf(stats.goalMl, stats.days.maxOf { it.totalMl }) * 1.15f
     val goalFraction = stats.goalMl / scaleMax
     val recessive = MaterialTheme.colors.onSurface.copy(alpha = 0.25f)
+    val colors = MaterialTheme.colors
 
     Column(Modifier.fillMaxWidth()) {
         Text(
             "${selected.label(long = true)}: ${selected.totalMl} ml",
-            style = MaterialTheme.typography.body1,
+            style = MaterialTheme.typography.subtitle1,
         )
         Spacer(Modifier.height(12.dp))
 
@@ -190,14 +229,15 @@ private fun WeekChart(stats: StatsDto) {
                             .semantics { contentDescription = "${day.label(long = true)}: ${day.totalMl} ml" },
                         contentAlignment = Alignment.BottomCenter,
                     ) {
+                        // Deep water for days that reached the goal; the selected day is told by its label.
                         Box(
                             Modifier
                                 .fillMaxHeight(day.totalMl / scaleMax)
-                                .fillMaxWidth(0.5f)
-                                .widthIn(max = 28.dp)
+                                .fillMaxWidth(if (isSelected) 0.62f else 0.5f)
+                                .widthIn(max = 30.dp)
                                 .background(
-                                    MaterialTheme.colors.primary.copy(alpha = if (isSelected) 1f else 0.45f),
-                                    RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
+                                    if (day.totalMl >= stats.goalMl) colors.primary else colors.midWater,
+                                    RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 3.dp, bottomEnd = 3.dp),
                                 ),
                         )
                     }
@@ -206,10 +246,10 @@ private fun WeekChart(stats: StatsDto) {
             // The goal line, with its label resting on it.
             Column(Modifier.fillMaxWidth().align(Alignment.BottomStart).padding(bottom = CHART_HEIGHT * goalFraction)) {
                 Text("Goal ${stats.goalMl} ml", style = MaterialTheme.typography.caption, color = mutedText())
-                Box(Modifier.fillMaxWidth().height(1.dp).background(recessive))
+                DashedLine(recessive)
             }
         }
-        Divider(color = recessive)
+        Divider(color = colors.shallow)
 
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             stats.days.forEach { day ->
@@ -274,14 +314,17 @@ private fun GoalDialog(currentGoalMl: Int, saving: Boolean, onSave: (Int) -> Uni
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.subtitle2,
-        color = MaterialTheme.colors.primary,
-        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
-    )
+private fun DashedLine(color: Color) {
+    Canvas(Modifier.fillMaxWidth().height(1.dp)) {
+        drawLine(
+            color,
+            start = Offset(0f, 0f),
+            end = Offset(size.width, 0f),
+            strokeWidth = 1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+        )
+    }
 }
 
 @Composable
-private fun mutedText() = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
+private fun mutedText() = MaterialTheme.colors.muted

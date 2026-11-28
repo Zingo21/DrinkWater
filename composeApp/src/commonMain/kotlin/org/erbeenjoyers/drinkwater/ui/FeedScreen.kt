@@ -1,35 +1,53 @@
 package org.erbeenjoyers.drinkwater.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.Divider
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.erbeenjoyers.drinkwater.FeedState
 import org.erbeenjoyers.drinkwater.api.describe
+import org.erbeenjoyers.drinkwater.muted
+import org.erbeenjoyers.drinkwater.shallow
 
 @Composable
 fun FeedScreen(state: FeedState) {
-    Column(Modifier.fillMaxSize()) {
-        Text(
-            if (state.connected) "Live" else "Connecting…",
-            style = MaterialTheme.typography.caption,
-            color = if (state.connected) MaterialTheme.colors.primary else MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-        Divider()
+    val colors = MaterialTheme.colors
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        // Whether friends' drinks arrive right now: a filled dot when connected, a hollow one while connecting.
+        Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(if (state.connected) colors.primary else colors.shallow),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (state.connected) "Live" else "Connecting…",
+                style = MaterialTheme.typography.caption,
+                color = if (state.connected) colors.primary else colors.muted,
+            )
+        }
 
         if (state.items.isEmpty()) {
             Column(
@@ -37,25 +55,34 @@ fun FeedScreen(state: FeedState) {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Icon(DropIcon, contentDescription = null, tint = colors.shallow, modifier = Modifier.size(48.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     "Nothing yet. What your friends drink while you have the app open shows up here.",
                     style = MaterialTheme.typography.body2,
+                    color = colors.muted,
                     textAlign = TextAlign.Center,
                 )
             }
         } else {
-            LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(state.items, key = { it.id }) { item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(item.notification.describe(), Modifier.weight(1f), style = MaterialTheme.typography.body1)
-                        Text(
-                            item.receivedAt.clockTime(),
-                            style = MaterialTheme.typography.caption,
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
+            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                item(key = "items") {
+                    RowGroup {
+                        state.items.forEachIndexed { index, item ->
+                            if (index > 0) RowDivider(start = 16.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Text(item.notification.describe(), Modifier.weight(1f), style = MaterialTheme.typography.body1)
+                                Text(
+                                    item.receivedAt.clockTime(),
+                                    style = MaterialTheme.typography.caption,
+                                    color = colors.muted,
+                                    modifier = Modifier.padding(start = 12.dp, top = 3.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

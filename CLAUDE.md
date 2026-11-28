@@ -126,11 +126,17 @@ Platform pieces are injected as interfaces from `MainActivity` / `MainViewContro
 `ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (Keystore-encrypted prefs on Android, Keychain on
 iOS) used by `SessionStore`, `ReminderStore` and `ServerUrlStore`.
 
-**Theme.** `Theme.kt`: `DrinkWaterTheme` picks Material's `lightColors()` or `darkColors()` from the `ThemeChoice` in
-`ThemeStore` (device setting by default, `isSystemInDarkTheme`), chosen under Appearance in the account menu. Use theme
-colours, not fixed ones (the QR code's white box is the one exception); `App` wraps everything in a `Surface` so text
-outside a `Scaffold` is light in the dark theme. Before Compose draws, `index.html` and Android's `values-night` theme
-give the page or window a dark background on a dark device.
+**Theme.** `Theme.kt`: `DrinkWaterTheme` picks the app's light or dark palette from the `ThemeChoice` in `ThemeStore`
+(device setting by default, `isSystemInDarkTheme`), chosen under Appearance in the account menu. Water blue is the one
+colour that carries meaning (what you drank, what is selected or pressable); `Colors.shallow`, `midWater`, `muted` and
+`sun` (streaks only) are extensions next to the palette. Fredoka (headings, numbers) and Figtree (text) are variable
+fonts in `composeResources/font`, their OFL licences in `composeResources/files/licenses`. Shared pieces are in
+`ui/Brand.kt`: `WaterTank` (the drink screen's tank, which draws its content twice so text turns white below the
+water line), `WaterBar`, `Segmented`, `Avatar`, `RowGroup`, the drop and bar icons, and `flat()`/`waterButton()` for
+filled buttons. Use theme colours, not fixed ones (the QR code's white box and the tank's water are the exceptions);
+`App` wraps everything in a `Surface` so text outside a `Scaffold` follows the theme. Before Compose draws,
+`index.html` and Android's `themes.xml` (`values` and `values-night`) show the same background colours, and
+`MainActivity` sets the system bar icons from the theme the app uses (`onDarkTheme`), since the app draws behind them.
 
 **Web target.** `wasmJsMain/main.kt` uses localStorage for `Settings` and the page's own origin as the server.
 `WebPush.kt` is both its `PushRegistration` and its `NotificationPrompt` (the "Turn on" banner in `MainScreen`;

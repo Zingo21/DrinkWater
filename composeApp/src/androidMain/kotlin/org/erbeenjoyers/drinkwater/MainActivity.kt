@@ -3,9 +3,12 @@ package org.erbeenjoyers.drinkwater
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.MaterialTheme
@@ -17,6 +20,7 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         val settings = createSecureSettings(applicationContext)
@@ -33,8 +37,22 @@ class MainActivity : ComponentActivity() {
                 onRemindersEnabled = ::askForNotificationPermission,
                 appVersion = BuildConfig.VERSION_NAME,
                 shareLink = ::shareLink,
+                onDarkTheme = ::useSystemBarsFor,
             )
         }
+    }
+
+    /**
+     * The app draws behind the status and navigation bars, in its own background colour, so their icons must be
+     * dark on the light theme and light on the dark one. That follows the theme picked in the app, not the phone's.
+     */
+    private fun useSystemBarsFor(dark: Boolean) {
+        val style = if (dark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     /** Android's share sheet, for invite links: messaging apps, e-mail, copying. */

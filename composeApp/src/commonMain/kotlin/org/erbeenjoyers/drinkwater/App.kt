@@ -34,6 +34,8 @@ import org.erbeenjoyers.drinkwater.ui.ServerChoice
  *   the server's own.
  * @param invite an invite code the app was opened with (see [inviteLink]), accepted once someone is logged in.
  * @param shareLink hands a link to the platform's share sheet, or null where there is none (then the link is copied).
+ * @param onDarkTheme told whether the app is dark whenever that changes, for system bars drawn over the app's
+ *   background, whose icons must contrast with it.
  */
 @Composable
 fun App(
@@ -46,10 +48,13 @@ fun App(
     appVersion: String? = null,
     invite: String? = null,
     shareLink: ((String) -> Unit)? = null,
+    onDarkTheme: (dark: Boolean) -> Unit = {},
 ) {
     val themes = remember(settings) { ThemeStore(settings) }
     var theme by remember { mutableStateOf(themes.load()) }
     DrinkWaterTheme(theme) {
+        val dark = !MaterialTheme.colors.isLight
+        LaunchedEffect(dark) { onDarkTheme(dark) }
         val serverUrls = remember(settings) { ServerUrlStore(settings) }
         var serverUrl by remember { mutableStateOf(if (server.editable) serverUrls.load(server.httpsOnly) ?: server.url else server.url) }
         // Keyed on the server so that picking another one starts over with a fresh client.
