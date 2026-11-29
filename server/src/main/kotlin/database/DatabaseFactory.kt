@@ -16,7 +16,11 @@ class Db(val database: Database) {
 }
 
 object DatabaseFactory {
-    private val defaultDrinks = listOf("Vatten")
+    /**
+     * The drinks everyone can log, by their Swedish names, which the apps translate (shared `drinkName`). Ones missing
+     * from a database are added on start-up, so older databases, which only have Vatten, get the rest too.
+     */
+    private val defaultDrinks = listOf("Vatten", "Kolsyrat vatten", "Kaffe", "Te", "Mjölk", "Juice", "Läsk")
 
     fun init(jdbcUrl: String): Db {
         val database = Database.connect(jdbcUrl, driver = "org.sqlite.JDBC")
@@ -26,9 +30,8 @@ object DatabaseFactory {
             val tables = arrayOf(Users, Drinks, DrinkLogs, Friendships, DeviceTokens)
             SchemaUtils.create(*tables)
             addMissingColumns(*tables)
-            if (Drinks.selectAll().empty()) {
-                defaultDrinks.forEach { drinkName -> Drinks.insert { it[name] = drinkName } }
-            }
+            val existing = Drinks.selectAll().map { it[Drinks.name].lowercase() }.toSet()
+            defaultDrinks.filter { it.lowercase() !in existing }.forEach { drinkName -> Drinks.insert { it[name] = drinkName } }
         }
 
         println("✅ Database initialized successfully!")

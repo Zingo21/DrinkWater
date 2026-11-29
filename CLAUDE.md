@@ -185,7 +185,8 @@ included. Plain HTTP is only allowed in debug (`androidApp/src/debug/AndroidMani
 - UI text is never written inline: it is in `composeResources/values/strings.xml` (English) and
   `values-sv/strings.xml` (Swedish), always both, read with `stringResource` / `pluralStringResource` in composables
   and `getString` in `AppViewModel`. `appLanguage()` is the app's `Language` (shared `api/Language.kt`) for text made in
-  code: `Notification.describe(language)`, `drinkName` (the server's "Vatten" is "water" in English), weekday and month
+  code: `Notification.describe(language)`, `drinkName`/`drinkLabel` (the server's drinks, seeded by `DatabaseFactory` and
+added to older databases on start-up, have Swedish names that these translate), weekday and month
   names in `TimeFormat.kt`. `DrinkWaterApi(language = …)` sends it as `Accept-Language`, so the server's messages
   match: give each `ApiException` the apps can show a `swedish` text. Devices register their language too, and pushes
   (`NotificationService`, `reminderMessage`) are written in it. Android's own reminder notification uses

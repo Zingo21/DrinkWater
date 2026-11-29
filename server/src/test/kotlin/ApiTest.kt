@@ -40,6 +40,7 @@ import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.Language
+import org.erbeenjoyers.drinkwater.api.drinkLabel
 import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogRequest
@@ -525,6 +526,9 @@ class ApiTest {
         assertEquals("vatten", drinkName("Vatten", Language.Swedish))
         assertEquals("water", drinkName("Vatten", Language.English))
         assertEquals("Lemonad", drinkName("Lemonad", Language.English))
+        assertEquals("coffee", drinkName("Kaffe", Language.English))
+        assertEquals("Kolsyrat vatten", drinkLabel("Kolsyrat vatten", Language.Swedish))
+        assertEquals("Sparkling water", drinkLabel("Kolsyrat vatten", Language.English))
     }
 
     @Test

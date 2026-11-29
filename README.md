@@ -6,7 +6,7 @@ your daily goal, and your friends get a notification when you drink, reach your 
 - **Accounts** with a username and password, no e-mail needed.
 - **Friends**: invite with a link or QR code, or send and accept friend requests by username; see a leaderboard of
   today's totals and streaks.
-- **Drinks**: log a glass in one tap, or any amount you type in, set a daily goal, see the last seven days and your
+- **Drinks**: water, sparkling water, coffee, tea, milk, juice or soda, logged in one tap, any amount you type in, set a daily goal, see the last seven days and your
   streak.
 - **Nudges**: remind a friend to drink (at most once every five minutes per friend).
 - **Notifications**: live while the app is open, as push notifications while it is closed.
