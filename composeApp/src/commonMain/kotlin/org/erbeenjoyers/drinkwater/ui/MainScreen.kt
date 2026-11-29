@@ -1,37 +1,33 @@
 package org.erbeenjoyers.drinkwater.ui
 
 import androidx.compose.foundation.layout.Box
-import org.erbeenjoyers.drinkwater.NotificationPrompt
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Badge
 import androidx.compose.material.BadgedBox
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
+import androidx.compose.material.Divider
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
 import androidx.compose.material.ScaffoldState
-import androidx.compose.material.Text
-import androidx.compose.material.Divider
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.TopAppBar
 import androidx.compose.material.Snackbar
 import androidx.compose.material.SnackbarHost
-import androidx.compose.ui.unit.dp
-import org.erbeenjoyers.drinkwater.muted
-import org.erbeenjoyers.drinkwater.shallow
+import androidx.compose.material.Text
+import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,18 +35,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import org.erbeenjoyers.drinkwater.AccountDialog
+import drinkwater.composeapp.generated.resources.*
 import kotlinx.coroutines.CancellationException
+import org.erbeenjoyers.drinkwater.AccountDialog
 import org.erbeenjoyers.drinkwater.AppViewModel
+import org.erbeenjoyers.drinkwater.NotificationPrompt
 import org.erbeenjoyers.drinkwater.ThemeChoice
 import org.erbeenjoyers.drinkwater.api.UserDto
+import org.erbeenjoyers.drinkwater.muted
+import org.erbeenjoyers.drinkwater.shallow
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    Drink("Drink", DropIcon),
-    Stats("Stats", BarsIcon),
-    Friends("Friends", Icons.Filled.Person),
-    Feed("Feed", Icons.Filled.Notifications),
+private enum class Tab(val label: StringResource, val icon: ImageVector) {
+    Drink(Res.string.tab_drink, DropIcon),
+    Stats(Res.string.tab_stats, BarsIcon),
+    Friends(Res.string.tab_friends, Icons.Filled.Person),
+    Feed(Res.string.tab_feed, Icons.Filled.Notifications),
 }
 
 /**
@@ -116,42 +119,42 @@ fun MainScreen(
         topBar = {
             // The page's own colour rather than a coloured bar: the water on each screen is what should stand out.
             TopAppBar(
-                title = { Text("Hi, ${user.username}", style = MaterialTheme.typography.h4) },
+                title = { Text(stringResource(Res.string.greeting, user.username), style = MaterialTheme.typography.h4) },
                 backgroundColor = MaterialTheme.colors.background,
                 contentColor = MaterialTheme.colors.onBackground,
                 elevation = 0.dp,
                 actions = {
                     if (viewModel.canRemind) {
                         IconButton(onClick = { editingReminders = true }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Reminders", tint = MaterialTheme.colors.muted)
+                            Icon(Icons.Filled.Settings, contentDescription = stringResource(Res.string.reminders), tint = MaterialTheme.colors.muted)
                         }
                     }
                     Box {
                         var menuOpen by remember { mutableStateOf(false) }
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Filled.AccountCircle, contentDescription = "Account", tint = MaterialTheme.colors.muted)
+                            Icon(Icons.Filled.AccountCircle, contentDescription = stringResource(Res.string.account), tint = MaterialTheme.colors.muted)
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(onClick = {
                                 menuOpen = false
                                 viewModel.openAccountDialog(AccountDialog.ChangePassword)
-                            }) { Text("Change password") }
+                            }) { Text(stringResource(Res.string.change_password)) }
                             DropdownMenuItem(onClick = {
                                 menuOpen = false
                                 viewModel.openAccountDialog(AccountDialog.LogOutOthers)
-                            }) { Text("Log out other devices") }
+                            }) { Text(stringResource(Res.string.log_out_other_devices)) }
                             DropdownMenuItem(onClick = {
                                 menuOpen = false
                                 viewModel.openAccountDialog(AccountDialog.DeleteAccount)
-                            }) { Text("Delete account", color = MaterialTheme.colors.error) }
+                            }) { Text(stringResource(Res.string.delete_account), color = MaterialTheme.colors.error) }
                             DropdownMenuItem(onClick = {
                                 menuOpen = false
                                 choosingTheme = true
-                            }) { Text("Appearance") }
+                            }) { Text(stringResource(Res.string.appearance)) }
                             DropdownMenuItem(onClick = {
                                 menuOpen = false
                                 viewModel.logout()
-                            }) { Text("Log out") }
+                            }) { Text(stringResource(Res.string.log_out)) }
                             if (version != null) {
                                 Divider()
                                 // Only information, for knowing which version runs, e.g. when reporting a problem.
@@ -175,7 +178,7 @@ fun MainScreen(
                             onClick = { tab = item },
                             selectedContentColor = MaterialTheme.colors.primary,
                             unselectedContentColor = MaterialTheme.colors.muted,
-                            label = { Text(item.label) },
+                            label = { Text(stringResource(item.label)) },
                             icon = {
                                 BadgedBox(badge = { if (requests > 0) Badge { Text(requests.toString()) } }) {
                                     Icon(item.icon, contentDescription = null)

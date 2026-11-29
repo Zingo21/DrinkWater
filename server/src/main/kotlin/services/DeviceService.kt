@@ -5,7 +5,9 @@ import database.DeviceTokens
 import io.ktor.http.HttpStatusCode
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.DeviceRegistration
+import org.erbeenjoyers.drinkwater.api.Language
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
+import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
@@ -45,6 +47,7 @@ class DeviceService(private val db: Db) {
             row[DeviceTokens.reminderStartHour] = reminders?.startHour ?: ReminderSettings().startHour
             row[DeviceTokens.reminderEndHour] = reminders?.endHour ?: ReminderSettings().endHour
             row[DeviceTokens.timeZone] = timeZone
+            row[DeviceTokens.language] = registration.language?.let { Language.of(it).tag }
         }
         db.query {
             val updated = DeviceTokens.update({ DeviceTokens.token eq token }) { fill(it) }
@@ -82,10 +85,12 @@ class DeviceService(private val db: Db) {
 
     suspend fun devices(userId: Int): List<Device> = db.query {
         DeviceTokens.selectAll().where { DeviceTokens.userId eq userId }
-            .map { Device(it[DeviceTokens.token], it[DeviceTokens.platform]) }
+            .map { it.toDevice() }
     }
 
     private companion object {
         const val MAX_TOKEN_LENGTH = 2048
     }
 }
+
+fun ResultRow.toDevice() = Device(this[DeviceTokens.token], this[DeviceTokens.platform], Language.of(this[DeviceTokens.language]))

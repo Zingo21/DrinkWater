@@ -75,5 +75,8 @@ object DeviceTokens : Table() {
 
     /** The IANA zone the reminders' hours and days follow; null is UTC. */
     val timeZone = varchar("time_zone", 64).nullable()
+
+    /** The app's language (a [org.erbeenjoyers.drinkwater.api.Language] tag) for this device's pushes; null is English. */
+    val language = varchar("language", 8).nullable()
     override val primaryKey = PrimaryKey(id)
 }

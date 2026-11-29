@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import drinkwater.composeapp.generated.resources.*
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -36,9 +37,11 @@ import org.erbeenjoyers.drinkwater.api.ReminderSettings
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import org.erbeenjoyers.drinkwater.api.UserDto
 import org.erbeenjoyers.drinkwater.api.describe
+import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.client.ApiError
 import org.erbeenjoyers.drinkwater.client.DrinkWaterApi
 import org.erbeenjoyers.drinkwater.reminders.nextReminder
+import org.jetbrains.compose.resources.getString
 
 /** [notice] is news for the user that isn't an error, e.g. that their account was deleted. */
 data class AuthState(val busy: Boolean = false, val error: String? = null, val notice: String? = null)
@@ -138,7 +141,7 @@ class AppViewModel(
     /** See [launchSafely]. Declared before `init`, which already launches coroutines. */
     private val unexpectedErrors = CoroutineExceptionHandler { _, error ->
         println("DrinkWater: unexpected error\n${error.stackTraceToString()}")
-        _messages.trySend("Something went wrong. If the app acts up, close and open it again.")
+        viewModelScope.launch { _messages.send(getString(Res.string.something_went_wrong)) }
     }
 
     /** One-off messages to show in a snackbar. */
@@ -188,7 +191,10 @@ class AppViewModel(
         if (user != null) {
             acceptPendingInvite()
         } else {
-            auth = auth.copy(notice = inviteNotice())
+            launchSafely {
+                inviteNotice = getString(Res.string.invite_notice)
+                auth = auth.copy(notice = inviteNotice)
+            }
         }
     }
 
@@ -197,13 +203,12 @@ class AppViewModel(
     fun register(username: String, password: String) = authenticate { api.register(username.trim(), password) }
 
     fun clearAuthError() {
-        val notice = inviteNotice()
+        val notice = inviteNotice
         if (auth.error != null || auth.notice != notice) auth = auth.copy(error = null, notice = notice)
     }
 
     /** Stays under the login form while an invite waits for someone to log in, see [acceptPendingInvite]. */
-    private fun inviteNotice(): String? =
-        if (pendingInvite != null) "Log in or create an account to become friends with whoever invited you." else null
+    private var inviteNotice: String? = null
 
     fun logout() {
         stopPushToThisDevice()
@@ -222,14 +227,14 @@ class AppViewModel(
     fun changePassword(currentPassword: String, newPassword: String) = changeAccount {
         sessions.save(api.changePassword(currentPassword, newPassword, keepDevice = registeredPushToken))
         afterOtherSessionsEnded()
-        _messages.send("Password changed. Your other devices have been logged out.")
+        _messages.send(getString(Res.string.password_changed))
     }
 
     /** For a lost phone, or a password someone else knows; this device carries on with a new token. */
     fun logOutOtherDevices() = changeAccount {
         sessions.save(api.logOutOtherDevices(keepDevice = registeredPushToken))
         afterOtherSessionsEnded()
-        _messages.send("Your other devices have been logged out.")
+        _messages.send(getString(Res.string.others_logged_out))
     }
 
     /**
@@ -246,7 +251,7 @@ class AppViewModel(
         // The server has already forgotten this device's push token along with the account.
         registeredPushToken = null
         endSession()
-        auth = AuthState(notice = "Your account has been deleted.")
+        auth = AuthState(notice = getString(Res.string.account_deleted))
     }
 
     private fun endSession() {
@@ -276,7 +281,7 @@ class AppViewModel(
     /** The user turned reminders on, but this device may not show notifications, so they can't arrive. */
     fun notificationsDenied() {
         launchInSession {
-            _messages.send("Reminders need notifications. Allow them for DrinkWater, on an iPhone from the home screen app.")
+            _messages.send(getString(Res.string.reminders_need_notifications))
         }
     }
 
@@ -301,7 +306,11 @@ class AppViewModel(
             try {
                 val log = api.logDrink(drink.id, amountMl, timeZone())
                 _messages.send(
-                    if (log.goalReached) "Daily goal reached!" else "Logged: $amountMl ml ${drink.name}",
+                    if (log.goalReached) {
+                        getString(Res.string.goal_reached_message)
+                    } else {
+                        getString(Res.string.logged_message, amountMl, drinkName(drink.name, appLanguage()))
+                    },
                 )
                 refreshStats()
                 refreshFriends()
@@ -336,12 +345,12 @@ class AppViewModel(
     fun setDailyGoal(goalMl: Int, onSaved: () -> Unit) = changeStats {
         api.setDailyGoal(goalMl)
         onSaved()
-        "Daily goal set to $goalMl ml"
+        getString(Res.string.goal_set_message, goalMl)
     }
 
     fun deleteDrink(entry: DrinkLogEntryDto) = changeStats {
         api.deleteDrinkLog(entry.id)
-        "Removed ${entry.amountMl} ml ${entry.drink.name}"
+        getString(Res.string.removed_logged_message, entry.amountMl, drinkName(entry.drink.name, appLanguage()))
     }
 
     fun refreshFriends() {
@@ -390,10 +399,11 @@ class AppViewModel(
     private fun acceptPendingInvite() {
         val code = pendingInvite ?: return
         pendingInvite = null
+        inviteNotice = null
         launchInSession {
             try {
                 val friend = api.acceptInvite(code)
-                _messages.send("You and ${friend.username} are now friends")
+                _messages.send(getString(Res.string.now_friends_message, friend.username))
                 refreshFriends()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -407,14 +417,14 @@ class AppViewModel(
         val response = api.sendFriendRequest(username.trim())
         onSent()
         when (response.result) {
-            FriendRequestResult.SENT -> "Friend request sent to ${response.request.to.username}"
-            FriendRequestResult.ACCEPTED -> "You and ${response.request.to.username} are now friends"
+            FriendRequestResult.SENT -> getString(Res.string.request_sent_message, response.request.to.username)
+            FriendRequestResult.ACCEPTED -> getString(Res.string.now_friends_message, response.request.to.username)
         }
     }
 
     fun acceptRequest(request: FriendRequestDto) = changeFriends {
         val friend = api.acceptFriendRequest(request.id)
-        "You and ${friend.username} are now friends"
+        getString(Res.string.now_friends_message, friend.username)
     }
 
     /** Declines an incoming request or cancels an outgoing one. */
@@ -425,13 +435,13 @@ class AppViewModel(
 
     fun removeFriend(friend: UserDto) = changeFriends {
         api.removeFriend(friend.id)
-        "Removed ${friend.username}"
+        getString(Res.string.removed_friend_message, friend.username)
     }
 
     /** Reminds [friend] to drink. */
     fun nudge(friend: UserDto) = changeFriends {
         api.nudge(friend.id)
-        "Nudged ${friend.username}"
+        getString(Res.string.nudged_message, friend.username)
     }
 
     /**
@@ -477,7 +487,7 @@ class AppViewModel(
         val item = FeedItem(nextFeedId++, notification, Clock.System.now())
         feed = feed.copy(items = (listOf(item) + feed.items).take(MAX_FEED_ITEMS))
         refreshFriends()
-        _messages.send(notification.describe())
+        _messages.send(notification.describe(appLanguage()))
     }
 
     private fun authenticate(request: suspend () -> AuthResponse) {
@@ -497,7 +507,7 @@ class AppViewModel(
                 AuthState()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                AuthState(error = e.userMessage(), notice = inviteNotice())
+                AuthState(error = e.userMessage(), notice = inviteNotice)
             }
         }
     }
@@ -641,15 +651,21 @@ class AppViewModel(
     /** The device's time zone, which decides where the server draws the line between days. */
     private fun timeZone(): String = TimeZone.currentSystemDefault().id
 
-    private fun expireSessionIfUnauthorized(e: Exception): Boolean {
+    private suspend fun expireSessionIfUnauthorized(e: Exception): Boolean {
         if (e !is ApiError || e.status != HttpStatusCode.Unauthorized) return false
         logout()
-        auth = AuthState(error = "Your session has expired. Please log in again.")
+        auth = AuthState(error = getString(Res.string.session_expired))
         return true
     }
 
-    private fun Exception.userMessage(): String =
-        if (this is ApiError) message else "Could not reach the server. Check your connection and try again."
+    /** What went wrong, for the user: the server's own words (in [appLanguage], see DrinkWaterApi), or ours. */
+    private suspend fun Exception.userMessage(): String = when {
+        // The rate limiter answers without a message of its own.
+        this is ApiError && status == HttpStatusCode.TooManyRequests && message == status.description ->
+            getString(Res.string.too_many_attempts)
+        this is ApiError -> message
+        else -> getString(Res.string.server_unreachable)
+    }
 
     private fun newSessionJob(): Job = SupervisorJob(viewModelScope.coroutineContext.job)
 

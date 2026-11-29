@@ -26,8 +26,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import drinkwater.composeapp.generated.resources.*
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import org.erbeenjoyers.drinkwater.InviteState
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The user's invite as a QR code to show and a link to send. Whoever opens it becomes their friend without a request,
@@ -51,12 +53,11 @@ fun InviteDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Invite a friend") },
+        title = { Text(stringResource(Res.string.invite_a_friend)) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Let them scan the code with their phone's camera, or send them the link. " +
-                        "Whoever opens it becomes your friend right away.",
+                    stringResource(Res.string.invite_dialog_text),
                 )
                 // White around the code even in a dark theme: scanners need the quiet zone light.
                 Box(
@@ -66,7 +67,7 @@ fun InviteDialog(
                     if (link != null) {
                         Image(
                             rememberQrCodePainter(link),
-                            contentDescription = "QR code with your invite link",
+                            contentDescription = stringResource(Res.string.invite_qr_description),
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else if (state.error == null) {
@@ -79,10 +80,10 @@ fun InviteDialog(
                         Text(link, style = MaterialTheme.typography.caption, textAlign = TextAlign.Center)
                     }
                 }
-                if (copied) Text("Link copied", style = MaterialTheme.typography.caption)
+                if (copied) Text(stringResource(Res.string.link_copied), style = MaterialTheme.typography.caption)
                 if (confirmingReset) {
                     Text(
-                        "The link you have shared, and its QR code, stop working.",
+                        stringResource(Res.string.new_link_warning),
                         style = MaterialTheme.typography.body2,
                         textAlign = TextAlign.Center,
                     )
@@ -93,18 +94,18 @@ fun InviteDialog(
                             onReset()
                         },
                         enabled = !state.busy,
-                    ) { Text("Make a new link", color = MaterialTheme.colors.error) }
+                    ) { Text(stringResource(Res.string.make_new_link), color = MaterialTheme.colors.error) }
                 } else {
                     // For a link that went further than meant.
                     TextButton(onClick = { confirmingReset = true }, enabled = link != null && !state.busy) {
-                        Text("New link", style = MaterialTheme.typography.caption)
+                        Text(stringResource(Res.string.new_link), style = MaterialTheme.typography.caption)
                     }
                 }
             }
         },
         confirmButton = {
             if (shareLink != null) {
-                TextButton(onClick = { link?.let(shareLink) }, enabled = link != null) { Text("Share link") }
+                TextButton(onClick = { link?.let(shareLink) }, enabled = link != null) { Text(stringResource(Res.string.share_link)) }
             } else {
                 TextButton(
                     onClick = {
@@ -114,9 +115,9 @@ fun InviteDialog(
                         }
                     },
                     enabled = link != null,
-                ) { Text("Copy link") }
+                ) { Text(stringResource(Res.string.copy_link)) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) } },
     )
 }

@@ -16,16 +16,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.russhwolf.settings.Settings
-import drinkwater.composeapp.generated.resources.Res
-import drinkwater.composeapp.generated.resources.figtree
-import drinkwater.composeapp.generated.resources.fredoka
+import drinkwater.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Light or dark, as the user picked under Appearance; [System] follows the phone or computer, also when it changes. */
-enum class ThemeChoice(val label: String) {
-    System("Same as the device"),
-    Light("Light"),
-    Dark("Dark"),
+enum class ThemeChoice(val label: StringResource) {
+    System(Res.string.theme_system),
+    Light(Res.string.theme_light),
+    Dark(Res.string.theme_dark),
 }
 
 /** Keeps the [ThemeChoice] on the device, like the reminder settings: it belongs to the device, not the account. */

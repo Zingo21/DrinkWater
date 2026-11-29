@@ -73,7 +73,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Drink reminders", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_ID, context.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
         val openApp = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
@@ -81,8 +81,8 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_reminder)
-            .setContentTitle("Time for some water")
-            .setContentText("It's been a while since you logged a drink.")
+            .setContentTitle(context.getString(R.string.reminder_title))
+            .setContentText(context.getString(R.string.reminder_text))
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()

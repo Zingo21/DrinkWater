@@ -22,8 +22,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.api.REMINDER_INTERVALS_MINUTES
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
+import org.jetbrains.compose.resources.stringResource
 
 /** Lets the user turn their own drink reminders on and choose when they come. */
 @Composable
@@ -32,11 +34,11 @@ fun RemindersDialog(current: ReminderSettings, onSave: (ReminderSettings) -> Uni
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reminders") },
+        title = { Text(stringResource(Res.string.reminders)) },
         text = {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Remind me to drink", modifier = Modifier.weight(1f))
+                    Text(stringResource(Res.string.remind_me), modifier = Modifier.weight(1f))
                     Switch(checked = settings.enabled, onCheckedChange = { settings = settings.copy(enabled = it) })
                 }
                 if (settings.enabled) {
@@ -44,20 +46,20 @@ fun RemindersDialog(current: ReminderSettings, onSave: (ReminderSettings) -> Uni
                     // An interval saved by another version of the app may not be in the list; step from the nearest.
                     val index = REMINDER_INTERVALS_MINUTES.indexOfLast { it <= settings.intervalMinutes }.coerceAtLeast(0)
                     Stepper(
-                        label = "When I haven't for",
+                        label = stringResource(Res.string.remind_after),
                         value = intervalLabel(settings.intervalMinutes),
                         onLess = REMINDER_INTERVALS_MINUTES.getOrNull(index - 1)?.let { { settings = settings.copy(intervalMinutes = it) } },
                         onMore = REMINDER_INTERVALS_MINUTES.getOrNull(index + 1)?.let { { settings = settings.copy(intervalMinutes = it) } },
                     )
                     Stepper(
-                        label = "Not before",
+                        label = stringResource(Res.string.not_before),
                         value = hourLabel(settings.startHour),
                         onLess = { settings = settings.copy(startHour = settings.startHour - 1) }.takeIf { settings.startHour > 0 },
                         onMore = { settings = settings.copy(startHour = settings.startHour + 1) }
                             .takeIf { settings.startHour < settings.endHour - 1 },
                     )
                     Stepper(
-                        label = "Not after",
+                        label = stringResource(Res.string.not_after),
                         value = hourLabel(settings.endHour),
                         onLess = { settings = settings.copy(endHour = settings.endHour - 1) }
                             .takeIf { settings.endHour > settings.startHour + 1 },
@@ -65,17 +67,17 @@ fun RemindersDialog(current: ReminderSettings, onSave: (ReminderSettings) -> Uni
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Reminders stop for the day once you reach your goal.",
+                        stringResource(Res.string.reminders_stop),
                         style = MaterialTheme.typography.caption,
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(settings) }) { Text("Save") }
+            TextButton(onClick = { onSave(settings) }) { Text(stringResource(Res.string.save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }
@@ -83,18 +85,20 @@ fun RemindersDialog(current: ReminderSettings, onSave: (ReminderSettings) -> Uni
 /** A value with a button on each side to step it down or up. A null action disables its button. */
 @Composable
 private fun Stepper(label: String, value: String, onLess: (() -> Unit)?, onMore: (() -> Unit)?) {
+    val less = stringResource(Res.string.step_less, label)
+    val more = stringResource(Res.string.step_more, label)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f))
         TextButton(
             onClick = { onLess?.invoke() },
             enabled = onLess != null,
-            modifier = Modifier.semantics { contentDescription = "$label: less" },
+            modifier = Modifier.semantics { contentDescription = less },
         ) { Text("−") }
         Text(value, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 56.dp))
         TextButton(
             onClick = { onMore?.invoke() },
             enabled = onMore != null,
-            modifier = Modifier.semantics { contentDescription = "$label: more" },
+            modifier = Modifier.semantics { contentDescription = more },
         ) { Text("+") }
     }
 }

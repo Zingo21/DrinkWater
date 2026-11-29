@@ -6,11 +6,13 @@ your daily goal, and your friends get a notification when you drink, reach your 
 - **Accounts** with a username and password, no e-mail needed.
 - **Friends**: invite with a link or QR code, or send and accept friend requests by username; see a leaderboard of
   today's totals and streaks.
-- **Drinks**: log a glass in one tap, set a daily goal, see the last seven days and your streak.
+- **Drinks**: log a glass in one tap, or any amount you type in, set a daily goal, see the last seven days and your
+  streak.
 - **Nudges**: remind a friend to drink (at most once every five minutes per friend).
 - **Notifications**: live while the app is open, as push notifications while it is closed.
 - **Reminders** when you haven't logged a drink for a while, only during the hours you choose.
 - **Dark mode**: follows the phone or computer, or light or dark as picked under Appearance in the account menu.
+- **English and Swedish**, following the phone's or browser's language, push notifications included.
 
 It runs as an **Android app** and as a **web app** that iPhones add to their Home Screen (no paid Apple developer
 account needed). Both talk to a small **server** you host yourself, for example on a VM at home.

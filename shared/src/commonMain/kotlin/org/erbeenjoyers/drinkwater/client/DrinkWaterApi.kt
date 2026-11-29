@@ -12,6 +12,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
@@ -57,6 +58,7 @@ import org.erbeenjoyers.drinkwater.api.FriendRequestCreateResponse
 import org.erbeenjoyers.drinkwater.api.FriendRequestsResponse
 import org.erbeenjoyers.drinkwater.api.GoalDto
 import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
+import org.erbeenjoyers.drinkwater.api.Language
 import org.erbeenjoyers.drinkwater.api.LogOutOthersRequest
 import org.erbeenjoyers.drinkwater.api.LoginRequest
 import org.erbeenjoyers.drinkwater.api.Notification
@@ -81,7 +83,12 @@ class ServerUnreachable(cause: Throwable) : Exception("Could not reach the serve
  * [baseUrl] is the server root, e.g. `http://10.0.2.2:8080`. By default the HTTP engine on the
  * classpath is used (OkHttp on Android, Darwin on iOS).
  */
-class DrinkWaterApi(baseUrl: String, httpClient: HttpClient = HttpClient()) {
+class DrinkWaterApi(
+    baseUrl: String,
+    httpClient: HttpClient = HttpClient(),
+    /** The app's language, sent as `Accept-Language` so that the server's error messages are in it too. */
+    private val language: Language? = null,
+) {
     /** Sent as `Authorization: Bearer <token>`. Set by [register] and [login]; restore it yourself after a restart. */
     var token: String? = null
 
@@ -100,6 +107,7 @@ class DrinkWaterApi(baseUrl: String, httpClient: HttpClient = HttpClient()) {
         install(WebSockets)
         defaultRequest {
             url(baseUrl)
+            language?.let { header(HttpHeaders.AcceptLanguage, it.tag) }
         }
     }
 
@@ -286,7 +294,7 @@ class DrinkWaterApi(baseUrl: String, httpClient: HttpClient = HttpClient()) {
     ) {
         client.put("/me/devices") {
             authorize()
-            jsonBody(DeviceRegistration(deviceToken, platform, reminders, timeZone))
+            jsonBody(DeviceRegistration(deviceToken, platform, reminders, timeZone, language?.tag))
         }.result<Unit>()
     }
 

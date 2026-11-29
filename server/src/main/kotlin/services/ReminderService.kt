@@ -15,6 +15,7 @@ import org.erbeenjoyers.drinkwater.reminders.nextReminder
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
 import org.slf4j.LoggerFactory
+import org.erbeenjoyers.drinkwater.api.Language
 import push.Device
 import push.PushMessage
 import push.PushResult
@@ -23,9 +24,16 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
-val REMINDER_MESSAGE = PushMessage(
-    title = "Time for some water",
-    body = "It's been a while since you logged a drink.",
+/** The reminder in a device's language. */
+fun reminderMessage(language: Language) = PushMessage(
+    title = when (language) {
+        Language.English -> "Time for some water"
+        Language.Swedish -> "Dags för lite vatten"
+    },
+    body = when (language) {
+        Language.English -> "It's been a while since you logged a drink."
+        Language.Swedish -> "Det var ett tag sedan du loggade något att dricka."
+    },
     // A new reminder replaces one still on screen, and a reminder the phone only gets an hour later is no use.
     tag = "reminder",
     ttlSeconds = 3600,
@@ -67,7 +75,7 @@ class ReminderService(
     /** Pushes every reminder that falls after [after] and no later than [upTo]. */
     suspend fun sendDue(after: Instant, upTo: Instant) {
         for (device in dueDevices(after, upTo)) {
-            if (push.send(device, REMINDER_MESSAGE) == PushResult.UNREGISTERED) devices.forget(device.token)
+            if (push.send(device, reminderMessage(device.language)) == PushResult.UNREGISTERED) devices.forget(device.token)
         }
     }
 
@@ -102,7 +110,7 @@ class ReminderService(
             )
             val next = nextReminder(settings, after, lastDrinkAt, drunkToday >= row[Users.dailyGoalMl], zone)
             next != null && next <= upTo
-        }.map { Device(it[DeviceTokens.token], it[DeviceTokens.platform]) }
+        }.map { it.toDevice() }
     }
 
     companion object {

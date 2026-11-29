@@ -9,6 +9,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
+import org.erbeenjoyers.drinkwater.api.Language
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
@@ -32,7 +33,8 @@ data class PushMessage(
 )
 
 /** A device that gets a user's pushes; for [DevicePlatform.WEB] the token is a browser's push subscription. */
-data class Device(val token: String, val platform: DevicePlatform)
+/** A device to push to, in its app's [language]. */
+data class Device(val token: String, val platform: DevicePlatform, val language: Language = Language.English)
 
 enum class PushResult {
     SENT,

@@ -17,7 +17,8 @@ import push.PushMessage
 import push.PushResult
 import push.PushSender
 import services.DeviceService
-import services.REMINDER_MESSAGE
+import org.erbeenjoyers.drinkwater.api.Language
+import services.reminderMessage
 import services.ReminderService
 import services.UserService
 import java.io.File
@@ -80,7 +81,7 @@ class ReminderServiceTest {
         push.sent.clear()
         reminders.sendDue(after = at - 1.minutes, upTo = at)
         return push.sent.map { (token, message) ->
-            assertEquals(REMINDER_MESSAGE, message)
+            assertEquals(reminderMessage(Language.English), message)
             token
         }
     }

@@ -37,7 +37,7 @@ class DrinkService(
     /** Logs a drink for [userId] and notifies that user's friends. */
     suspend fun logDrink(userId: Int, request: DrinkLogRequest): DrinkLogDto {
         if (request.amountMl !in 1..MAX_AMOUNT_ML) {
-            throw ApiException(HttpStatusCode.BadRequest, "Amount must be between 1 and $MAX_AMOUNT_ML ml")
+            throw ApiException(HttpStatusCode.BadRequest, "Amount must be between 1 and $MAX_AMOUNT_ML ml", swedish = "Mängden måste vara mellan 1 och $MAX_AMOUNT_ML ml")
         }
         val zone = parseTimeZone(request.timeZone)
         val timestamp = System.currentTimeMillis()
@@ -46,7 +46,7 @@ class DrinkService(
         val (drink, goalMl, log) = db.query {
             val drink = Drinks.selectAll().where { Drinks.id eq request.drinkId }.singleOrNull()
                 ?.let { DrinkDto(it[Drinks.id], it[Drinks.name]) }
-                ?: throw ApiException(HttpStatusCode.NotFound, "Drink not found")
+                ?: throw ApiException(HttpStatusCode.NotFound, "Drink not found", swedish = "Drycken finns inte")
             val goalMl = dailyGoal(userId)
             val total = DrinkLogs.amountMl.sum()
             val before = DrinkLogs.select(total)
@@ -96,7 +96,7 @@ class DrinkService(
         val deleted = db.query {
             DrinkLogs.deleteWhere { (id eq logId) and (DrinkLogs.userId eq userId) }
         }
-        if (deleted == 0) throw ApiException(HttpStatusCode.NotFound, "Drink log not found")
+        if (deleted == 0) throw ApiException(HttpStatusCode.NotFound, "Drink log not found", swedish = "Loggningen finns inte")
     }
 
     /** Today's total, the streak and the last week for [userId], with days as they fall in [timeZone]. */

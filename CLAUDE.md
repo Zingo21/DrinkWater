@@ -171,7 +171,15 @@ included. Plain HTTP is only allowed in debug (`src/androidDebug/AndroidManifest
 
 ## Conventions
 
-- UI text and code comments are in English. KDoc explains why, not what; match the existing density.
+- Code comments are in English. KDoc explains why, not what; match the existing density.
+- UI text is never written inline: it is in `composeResources/values/strings.xml` (English) and
+  `values-sv/strings.xml` (Swedish), always both, read with `stringResource` / `pluralStringResource` in composables
+  and `getString` in `AppViewModel`. `appLanguage()` is the app's `Language` (shared `api/Language.kt`) for text made in
+  code: `Notification.describe(language)`, `drinkName` (the server's "Vatten" is "water" in English), weekday and month
+  names in `TimeFormat.kt`. `DrinkWaterApi(language = …)` sends it as `Accept-Language`, so the server's messages
+  match: give each `ApiException` the apps can show a `swedish` text. Devices register their language too, and pushes
+  (`NotificationService`, `reminderMessage`) are written in it. Android's own reminder notification uses
+  `res/values{,-sv}/strings.xml`, and `index.html` has its own Swedish for the pages it shows itself.
 - Library versions live in `gradle/libs.versions.toml`; reference them as `libs.*`.
 - `drinkwater.db`, `local.properties`, `Local.xcconfig`, `composeApp/google-services.json` and `*service-account*.json` (the FCM server key) are
   gitignored; keep it that way.

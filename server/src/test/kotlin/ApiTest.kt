@@ -39,6 +39,8 @@ import org.erbeenjoyers.drinkwater.api.AuthResponse
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
+import org.erbeenjoyers.drinkwater.api.Language
+import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogRequest
 import org.erbeenjoyers.drinkwater.api.FriendRequestCreate
@@ -495,6 +497,37 @@ class ApiTest {
     }
 
     @Test
+    fun `an app in Swedish gets the server's messages and its pushes in Swedish`() {
+        val push = RecordingPush()
+        apiTest(push) { client ->
+            val anna = DrinkWaterApi("http://localhost", client, Language.Swedish)
+            val bertil = DrinkWaterApi("http://localhost", client)
+            anna.register("anna", "password123")
+            bertil.register("bertil", "password123")
+            anna.registerDevice("phone", DevicePlatform.ANDROID)
+
+            assertEquals("Fel lösenord", assertFailsWith<ApiError> { anna.deleteAccount("wrong-password") }.message)
+            assertEquals("Wrong password", assertFailsWith<ApiError> { bertil.deleteAccount("wrong-password") }.message)
+
+            bertil.sendFriendRequest("anna")
+            assertEquals(listOf("bertil skickade en vänförfrågan till dig"), push.drain().map { it.second.body })
+        }
+    }
+
+    @Test
+    fun `the language is the first one asked for that DrinkWater speaks`() {
+        assertEquals(Language.Swedish, Language.fromAcceptLanguage("sv-SE,sv;q=0.9,en;q=0.8"))
+        assertEquals(Language.Swedish, Language.fromAcceptLanguage("de-DE, sv;q=0.5"))
+        assertEquals(Language.English, Language.fromAcceptLanguage("en-GB,sv;q=0.9"))
+        assertEquals(Language.English, Language.fromAcceptLanguage("de"))
+        assertEquals(Language.English, Language.fromAcceptLanguage(null))
+        assertEquals(Language.Swedish, Language.of("sv_SE"))
+        assertEquals("vatten", drinkName("Vatten", Language.Swedish))
+        assertEquals("water", drinkName("Vatten", Language.English))
+        assertEquals("Lemonad", drinkName("Lemonad", Language.English))
+    }
+
+    @Test
     fun `opening someone's invite link makes you friends at once`() {
         val push = RecordingPush()
         apiTest(push) { client ->
@@ -562,7 +595,7 @@ class ApiTest {
             val pushed = push.drain()
             assertEquals(setOf("phone", "old-phone"), pushed.map { it.first }.toSet())
             assertEquals(2, pushed.size)
-            assertTrue(pushed.all { it.second.body == "anna drank 330 ml ${water.name}" })
+            assertTrue(pushed.all { it.second.body == "anna drank 330 ml water" })
 
             // The token FCM reported as gone has been forgotten.
             anna.nudge(bertilUser.id)

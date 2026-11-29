@@ -24,10 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.FeedState
 import org.erbeenjoyers.drinkwater.api.describe
+import org.erbeenjoyers.drinkwater.appLanguage
 import org.erbeenjoyers.drinkwater.muted
 import org.erbeenjoyers.drinkwater.shallow
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun FeedScreen(state: FeedState) {
@@ -43,7 +46,7 @@ fun FeedScreen(state: FeedState) {
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                if (state.connected) "Live" else "Connecting…",
+                stringResource(if (state.connected) Res.string.live else Res.string.connecting),
                 style = MaterialTheme.typography.caption,
                 color = if (state.connected) colors.primary else colors.muted,
             )
@@ -58,7 +61,7 @@ fun FeedScreen(state: FeedState) {
                 Icon(DropIcon, contentDescription = null, tint = colors.shallow, modifier = Modifier.size(48.dp))
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "Nothing yet. What your friends drink while you have the app open shows up here.",
+                    stringResource(Res.string.feed_empty),
                     style = MaterialTheme.typography.body2,
                     color = colors.muted,
                     textAlign = TextAlign.Center,
@@ -74,7 +77,7 @@ fun FeedScreen(state: FeedState) {
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.Top,
                             ) {
-                                Text(item.notification.describe(), Modifier.weight(1f), style = MaterialTheme.typography.body1)
+                                Text(item.notification.describe(appLanguage()), Modifier.weight(1f), style = MaterialTheme.typography.body1)
                                 Text(
                                     item.receivedAt.clockTime(),
                                     style = MaterialTheme.typography.caption,

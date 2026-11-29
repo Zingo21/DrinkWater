@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_channel">Påminnelser att dricka</string>
+    <string name="reminder_title">Dags för lite vatten</string>
+    <string name="reminder_text">Det var ett tag sedan du loggade något att dricka.</string>
+</resources>

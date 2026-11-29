@@ -17,14 +17,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.ThemeChoice
+import org.jetbrains.compose.resources.stringResource
 
 /** Light, dark or the device's own setting. A pick applies at once, so the dialog only needs a way out. */
 @Composable
 fun AppearanceDialog(current: ThemeChoice, onChoose: (ThemeChoice) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Appearance") },
+        title = { Text(stringResource(Res.string.appearance)) },
         text = {
             Column(Modifier.selectableGroup()) {
                 ThemeChoice.entries.forEach { choice ->
@@ -41,11 +43,11 @@ fun AppearanceDialog(current: ThemeChoice, onChoose: (ThemeChoice) -> Unit, onDi
                             // The app's purple rather than Material's teal secondary colour.
                             colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colors.primary),
                         )
-                        Text(choice.label, Modifier.padding(start = 12.dp))
+                        Text(stringResource(choice.label), Modifier.padding(start = 12.dp))
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.done)) } },
     )
 }

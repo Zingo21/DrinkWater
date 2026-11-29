@@ -63,7 +63,7 @@ fun App(
         var serverUrl by remember { mutableStateOf(if (server.editable) serverUrls.load(server.httpsOnly) ?: server.url else server.url) }
         // Keyed on the server so that picking another one starts over with a fresh client.
         val viewModel = viewModel(key = serverUrl) {
-            AppViewModel(DrinkWaterApi(serverUrl), SessionStore(settings), ReminderStore(settings), push, reminders)
+            AppViewModel(DrinkWaterApi(serverUrl, language = appLanguage()), SessionStore(settings), ReminderStore(settings), push, reminders)
         }
         LaunchedEffect(viewModel, invite) {
             if (invite != null) {
