@@ -30,11 +30,11 @@ jobs:
         run: ./gradlew :server:test
 
       - name: App tests
-        run: ./gradlew :composeApp:testDebugUnitTest
+        run: ./gradlew :composeApp:testAndroidHostTest
 
       - name: Build Android app (debug and release)
         # Release builds need a server address; any https:// one does for checking that it builds.
-        run: ./gradlew :composeApp:assembleDebug :composeApp:assembleRelease -Pdrinkwater.releaseServerUrl=https://drinkwater.example.com
+        run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease -Pdrinkwater.releaseServerUrl=https://drinkwater.example.com
 
       - name: Build web app
         run: ./gradlew :composeApp:wasmJsBrowserDistribution
@@ -100,4 +100,4 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: drinkwater-debug-apk
-          path: composeApp/build/outputs/apk/debug/*.apk
+          path: androidApp/build/outputs/apk/debug/*.apk
