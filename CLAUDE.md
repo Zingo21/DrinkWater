@@ -73,7 +73,8 @@ summarized for push via `describe()`.
 **Server layering.** `Application.module(config, push)` wires everything by hand (no DI): `DatabaseFactory`
 → `Db` → services → routes. Routes (`routes/`) are thin; logic and validation live in `services/`, which throw
 `ApiException(status, message)` that StatusPages turns into `ErrorResponse`. All DB access goes through
-`Db.query { }` (Exposed DSL, runs on Dispatchers.IO). Packages are top-level (`routes`, `services`, `database`,
+`Db.query { }` (Exposed 1.x DSL in a `JdbcTransaction`, runs on Dispatchers.IO; files import
+`org.jetbrains.exposed.v1.core.*` for tables and operators and `org.jetbrains.exposed.v1.jdbc.*` for queries and statements). Packages are top-level (`routes`, `services`, `database`,
 `auth`, `push`, `config`), not under `org.erbeenjoyers.drinkwater`.
 
 - **Schema changes:** tables are in `database/Tables.kt`. There are no migrations; on startup

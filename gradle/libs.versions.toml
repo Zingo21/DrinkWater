@@ -17,7 +17,7 @@ compose-multiplatform = "1.12.2"
 # No longer published alongside Compose; 1.7.3 is the last version and works with newer Compose.
 compose-material-icons = "1.7.3"
 bcrypt = "0.10.2"
-exposed = "0.61.0"
+exposed = "1.6.1"
 firebaseMessaging = "24.1.0"
 googleAuth = "1.58.0"
 googleServices = "4.6.0"

@@ -5,6 +5,7 @@ import database.DrinkLogs
 import database.Drinks
 import database.Users
 import io.ktor.http.HttpStatusCode
+import java.time.Instant
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogEntryDto
@@ -13,16 +14,8 @@ import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
 import org.erbeenjoyers.drinkwater.api.MAX_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.Notification
 import org.erbeenjoyers.drinkwater.api.StatsDto
-import org.jetbrains.exposed.sql.SortOrder
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.Transaction
-import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.andWhere
-import org.jetbrains.exposed.sql.deleteWhere
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.sum
-import java.time.Instant
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 
 class DrinkService(
     private val db: Db,
@@ -141,6 +134,6 @@ class DrinkService(
         }
     }
 
-    private fun Transaction.dailyGoal(userId: Int): Int =
+    private fun JdbcTransaction.dailyGoal(userId: Int): Int =
         Users.select(Users.dailyGoalMl).where { Users.id eq userId }.single()[Users.dailyGoalMl]
 }

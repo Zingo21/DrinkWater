@@ -1,12 +1,6 @@
 import database.DatabaseFactory
 import database.DrinkLogs
 import database.Users
-import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
-import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
-import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
-import services.LoggedAmount
-import services.computeStats
 import java.io.File
 import java.sql.DriverManager
 import java.time.LocalDate
@@ -14,6 +8,13 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
+import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import services.LoggedAmount
+import services.computeStats
 
 class StatsTest {
     private val zone = ZoneId.of("Europe/Stockholm")

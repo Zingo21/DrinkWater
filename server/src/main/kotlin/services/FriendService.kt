@@ -5,25 +5,17 @@ import database.FriendshipStatus
 import database.Friendships
 import database.Users
 import io.ktor.http.HttpStatusCode
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 import org.erbeenjoyers.drinkwater.api.FriendRequestCreateResponse
 import org.erbeenjoyers.drinkwater.api.FriendRequestDto
 import org.erbeenjoyers.drinkwater.api.FriendRequestResult
 import org.erbeenjoyers.drinkwater.api.FriendRequestsResponse
 import org.erbeenjoyers.drinkwater.api.Notification
 import org.erbeenjoyers.drinkwater.api.UserDto
-import org.jetbrains.exposed.sql.Op
-import org.jetbrains.exposed.sql.ResultRow
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.Transaction
-import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.deleteWhere
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.or
-import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.update
-import java.security.SecureRandom
-import java.util.Base64
-import java.util.concurrent.ConcurrentHashMap
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 
 const val NUDGE_COOLDOWN_MS = 5 * 60 * 1000L
 
@@ -230,7 +222,7 @@ class FriendService(
         ((Friendships.requesterId eq a) and (Friendships.addresseeId eq b)) or
             ((Friendships.requesterId eq b) and (Friendships.addresseeId eq a))
 
-    private fun Transaction.friendIdsQuery(userId: Int): List<Int> =
+    private fun JdbcTransaction.friendIdsQuery(userId: Int): List<Int> =
         Friendships.selectAll()
             .where {
                 (Friendships.status eq FriendshipStatus.ACCEPTED) and
@@ -240,19 +232,19 @@ class FriendService(
                 if (it[Friendships.requesterId] == userId) it[Friendships.addresseeId] else it[Friendships.requesterId]
             }
 
-    private fun Transaction.pendingRequest(requestId: Int): ResultRow? =
+    private fun JdbcTransaction.pendingRequest(requestId: Int): ResultRow? =
         Friendships.selectAll()
             .where { (Friendships.id eq requestId) and (Friendships.status eq FriendshipStatus.PENDING) }
             .singleOrNull()
 
-    private fun Transaction.requestDto(requestId: Int): FriendRequestDto =
+    private fun JdbcTransaction.requestDto(requestId: Int): FriendRequestDto =
         requestDtos(Friendships.selectAll().where { Friendships.id eq requestId }.toList()).single()
 
-    private fun Transaction.usersById(ids: Collection<Int>): Map<Int, UserDto> =
+    private fun JdbcTransaction.usersById(ids: Collection<Int>): Map<Int, UserDto> =
         if (ids.isEmpty()) emptyMap()
         else Users.selectAll().where { Users.id inList ids }.associate { it[Users.id] to it.toUserDto() }
 
-    private fun Transaction.requestDtos(rows: List<ResultRow>): List<FriendRequestDto> {
+    private fun JdbcTransaction.requestDtos(rows: List<ResultRow>): List<FriendRequestDto> {
         val usersById = usersById(rows.flatMap { listOf(it[Friendships.requesterId], it[Friendships.addresseeId]) }.toSet())
         return rows.map {
             FriendRequestDto(
