@@ -112,7 +112,8 @@ it stores nothing about sent reminders, it checks whether one fell between the p
   running app, verified against `assetlinks.json`). `App` hands it to `AppViewModel.openInvite`, which accepts it once
   someone is logged in. The invite dialog draws the QR code with qrose.
 - **Time zones:** stats, streaks and the leaderboard are computed per request in the caller's IANA zone (`tz`
-  parameter / `timeZone` field, default UTC), see `services/Stats.kt`.
+  parameter / `timeZone` field, default UTC), see `services/Stats.kt`. `/me/stats?days=` returns up to 366 daily
+  totals for the stats screen's history chart, which `History.kt` turns into bars (a year as monthly averages).
 - **Web app:** `routes/WebAppRoutes.kt` serves the built web app at `/` (the API routes are more specific and win).
   Browsers can't set headers on a WebSocket, so `/notifications` also accepts the token as the subprotocols
   `drinkwater, <token>` (`NOTIFICATIONS_PROTOCOL`, read by `authHeader` in `Application.kt`).

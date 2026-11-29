@@ -14,6 +14,7 @@ import io.ktor.server.routing.route
 import org.erbeenjoyers.drinkwater.api.DrinkLogRequest
 import org.erbeenjoyers.drinkwater.api.GoalDto
 import services.ApiException
+import services.DEFAULT_STATS_DAYS
 import services.DrinkService
 import services.UserService
 
@@ -50,7 +51,10 @@ fun Route.drinkRoutes(drinks: DrinkService, users: UserService) {
             }
 
             get("/stats") {
-                call.respond(drinks.stats(call.userId, call.request.queryParameters["tz"]))
+                val days = call.request.queryParameters["days"]?.let {
+                    it.toIntOrNull() ?: throw ApiException(HttpStatusCode.BadRequest, "Invalid days")
+                } ?: DEFAULT_STATS_DAYS
+                call.respond(drinks.stats(call.userId, call.request.queryParameters["tz"], days))
             }
 
             put("/goal") {

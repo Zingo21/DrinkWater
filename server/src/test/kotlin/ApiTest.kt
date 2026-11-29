@@ -387,6 +387,15 @@ class ApiTest {
         assertEquals(1, stats.streakDays)
         assertEquals(stats.todayMl, stats.days.last().totalMl)
         assertTrue(stats.days.dropLast(1).all { it.totalMl == 0 })
+        assertEquals(7, stats.days.size)
+
+        // Longer history for the month and year charts, ending today like the week.
+        val year = anna.stats(zone, days = 366)
+        assertEquals(366, year.days.size)
+        assertEquals(stats.days, year.days.takeLast(7))
+        for (days in listOf(0, 367)) {
+            assertEquals(HttpStatusCode.BadRequest, assertFailsWith<ApiError> { anna.stats(zone, days = days) }.status)
+        }
 
         val history = anna.drinkHistory()
         assertEquals(listOf(DEFAULT_AMOUNT_ML, 330, 500), history.map { it.amountMl })

@@ -93,7 +93,11 @@ class DrinkService(
     }
 
     /** Today's total, the streak and the last week for [userId], with days as they fall in [timeZone]. */
-    suspend fun stats(userId: Int, timeZone: String?): StatsDto {
+    /** [days] is how many days of totals to include, 1 to [MAX_STATS_DAYS]. */
+    suspend fun stats(userId: Int, timeZone: String?, days: Int = DEFAULT_STATS_DAYS): StatsDto {
+        if (days !in 1..MAX_STATS_DAYS) {
+            throw ApiException(HttpStatusCode.BadRequest, "days must be between 1 and $MAX_STATS_DAYS")
+        }
         val zone = parseTimeZone(timeZone)
         val today = Instant.now().atZone(zone).toLocalDate()
         val since = startOfDayMillis(today.minusDays(STREAK_LOOKBACK_DAYS), zone)
@@ -104,7 +108,7 @@ class DrinkService(
                 .map { LoggedAmount(it[DrinkLogs.timestamp], it[DrinkLogs.amountMl]) }
             dailyGoal(userId) to logs
         }
-        return computeStats(logs, goalMl, zone, today)
+        return computeStats(logs, goalMl, zone, today, days)
     }
 
     /**

@@ -25,6 +25,9 @@ fun Instant.dayAndClockTime(): String {
 /** `Mon`, `Tue`, … or `mån`, `tis`, … in [appLanguage]. */
 fun LocalDate.shortWeekday(): String = WEEKDAYS.getValue(appLanguage())[dayOfWeek.ordinal]
 
+/** `Oct`, or `okt` */
+fun LocalDate.shortMonth(): String = MONTHS.getValue(appLanguage())[month.ordinal]
+
 /** `8 Oct`, or `8 okt` */
 fun LocalDate.dayAndMonth(): String = "$day ${MONTHS.getValue(appLanguage())[month.ordinal]}"
 

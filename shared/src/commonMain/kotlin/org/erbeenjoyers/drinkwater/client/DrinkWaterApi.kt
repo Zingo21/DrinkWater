@@ -207,10 +207,12 @@ class DrinkWaterApi(
     }
 
     /** Today's total, the streak and the last week, with days as they fall in [timeZone] (UTC if null). */
-    suspend fun stats(timeZone: String? = null): StatsDto =
+    /** [days] of daily totals in [StatsDto.days], 7 when null; the server takes up to 366. */
+    suspend fun stats(timeZone: String? = null, days: Int? = null): StatsDto =
         client.get("/me/stats") {
             authorize()
             parameter("tz", timeZone)
+            parameter("days", days)
         }.result()
 
     suspend fun setDailyGoal(dailyGoalMl: Int): GoalDto =

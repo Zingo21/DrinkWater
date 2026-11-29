@@ -50,7 +50,7 @@ data class DayTotalDto(val date: String, val totalMl: Int)
 /**
  * @property streakDays days in a row the goal was reached, ending today if today's goal is
  *   already reached and otherwise yesterday. Measured against the current [goalMl].
- * @property days totals for the last seven days, oldest first, ending with today.
+ * @property days totals for the last seven days (or the `days` asked for), oldest first, ending with today.
  */
 @Serializable
 data class StatsDto(
