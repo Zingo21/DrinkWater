@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import drinkwater.composeapp.generated.resources.*
 import kotlin.time.Instant
-import kotlinx.datetime.LocalDate
 import org.erbeenjoyers.drinkwater.HistoryRange
 import org.erbeenjoyers.drinkwater.StatsState
 import org.erbeenjoyers.drinkwater.api.DayTotalDto

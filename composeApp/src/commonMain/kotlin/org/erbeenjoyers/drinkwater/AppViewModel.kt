@@ -26,6 +26,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 import org.erbeenjoyers.drinkwater.api.AuthResponse
 import org.erbeenjoyers.drinkwater.api.DayTotalDto
 import org.erbeenjoyers.drinkwater.api.DrinkDto
@@ -484,11 +485,11 @@ class AppViewModel(
         refreshStats()
         refreshTokenIfDue()
         listening = launchInSession {
-            var retryDelayMs = INITIAL_RETRY_DELAY_MS
+            var retryDelay = INITIAL_RETRY_DELAY
             while (true) {
                 try {
                     api.notifications(onConnected = {
-                        retryDelayMs = INITIAL_RETRY_DELAY_MS
+                        retryDelay = INITIAL_RETRY_DELAY
                         feed = feed.copy(connected = true)
                         // Catches up on anything that changed while disconnected, and notices an expired token.
                         refreshFriends()
@@ -498,8 +499,8 @@ class AppViewModel(
                 } finally {
                     feed = feed.copy(connected = false)
                 }
-                delay(retryDelayMs)
-                retryDelayMs = (retryDelayMs * 2).coerceAtMost(MAX_RETRY_DELAY_MS)
+                delay(retryDelay)
+                retryDelay = (retryDelay * 2).coerceAtMost(MAX_RETRY_DELAY)
             }
         }
     }
@@ -713,8 +714,8 @@ class AppViewModel(
 
 
     private companion object {
-        const val INITIAL_RETRY_DELAY_MS = 1_000L
-        const val MAX_RETRY_DELAY_MS = 30_000L
+        val INITIAL_RETRY_DELAY = 1.seconds
+        val MAX_RETRY_DELAY = 30.seconds
         const val MAX_FEED_ITEMS = 100
         const val RECENT_DRINKS = 30
         val TOKEN_REFRESH_INTERVAL = 1.days

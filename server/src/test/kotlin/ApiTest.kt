@@ -71,6 +71,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class ApiTest {
@@ -85,7 +86,7 @@ class ApiTest {
 
         /** Everything pushed until nothing more arrives for a moment. */
         suspend fun drain(): List<Pair<String, PushMessage>> = buildList {
-            while (true) add(withTimeoutOrNull(300) { sent.receive() } ?: break)
+            while (true) add(withTimeoutOrNull(300.milliseconds) { sent.receive() } ?: break)
         }
     }
 
@@ -260,7 +261,7 @@ class ApiTest {
             }
             assertEquals(HttpStatusCode.Created, logged.status)
 
-            val frame = withTimeout(5_000) { incoming.receive() }
+            val frame = withTimeout(5.seconds) { incoming.receive() }
             assertIs<Frame.Text>(frame)
             val notification = Json.decodeFromString(Notification.serializer(), frame.readText())
             assertIs<Notification.FriendDrank>(notification)
@@ -327,10 +328,10 @@ class ApiTest {
         coroutineScope {
             val connected = CompletableDeferred<Unit>()
             val notification = async { bertil.notifications { connected.complete(Unit) }.first() }
-            withTimeout(5_000) { connected.await() }
+            withTimeout(5.seconds) { connected.await() }
             anna.logDrink(water.id)
 
-            val received = withTimeout(5_000) { notification.await() }
+            val received = withTimeout(5.seconds) { notification.await() }
             assertIs<Notification.FriendDrank>(received)
             assertEquals(annaUser, received.friend)
             assertEquals(water, received.drink)
@@ -368,7 +369,7 @@ class ApiTest {
             val reachedGoal = async {
                 bertil.notifications { connected.complete(Unit) }.first { it is Notification.FriendReachedGoal }
             }
-            withTimeout(5_000) { connected.await() }
+            withTimeout(5.seconds) { connected.await() }
 
             val first = anna.logDrink(water.id, 500, zone)
             assertEquals(500, first.amountMl)
@@ -377,7 +378,7 @@ class ApiTest {
             assertEquals(true, anna.logDrink(water.id, 330, zone).goalReached)
             assertEquals(false, anna.logDrink(water.id, timeZone = zone).goalReached)
 
-            val notification = withTimeout(5_000) { reachedGoal.await() }
+            val notification = withTimeout(5.seconds) { reachedGoal.await() }
             assertEquals(Notification.FriendReachedGoal(annaUser, 800), notification)
         }
 
@@ -466,10 +467,10 @@ class ApiTest {
         coroutineScope {
             val connected = CompletableDeferred<Unit>()
             val notification = async { bertil.notifications { connected.complete(Unit) }.first() }
-            withTimeout(5_000) { connected.await() }
+            withTimeout(5.seconds) { connected.await() }
             anna.nudge(bertilUser.id)
 
-            assertEquals(Notification.Nudge(annaUser), withTimeout(5_000) { notification.await() })
+            assertEquals(Notification.Nudge(annaUser), withTimeout(5.seconds) { notification.await() })
         }
 
         // Not again right away, but the cooldown is per direction.
@@ -618,9 +619,9 @@ class ApiTest {
             coroutineScope {
                 val connected = CompletableDeferred<Unit>()
                 val live = async { bertil.notifications { connected.complete(Unit) }.first() }
-                withTimeout(5_000) { connected.await() }
+                withTimeout(5.seconds) { connected.await() }
                 anna.logDrink(water.id)
-                assertIs<Notification.FriendDrank>(withTimeout(5_000) { live.await() })
+                assertIs<Notification.FriendDrank>(withTimeout(5.seconds) { live.await() })
             }
             assertTrue(push.drain().isEmpty())
 
@@ -761,7 +762,7 @@ class ApiTest {
         }) {
             assertEquals(NOTIFICATIONS_PROTOCOL, call.response.headers[HttpHeaders.SecWebSocketProtocol])
             anna.logDrink(anna.drinks().first().id)
-            val frame = withTimeout(5_000) { incoming.receive() }
+            val frame = withTimeout(5.seconds) { incoming.receive() }
             assertIs<Frame.Text>(frame)
             assertIs<Notification.FriendDrank>(Json.decodeFromString(Notification.serializer(), frame.readText()))
         }

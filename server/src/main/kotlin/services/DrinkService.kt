@@ -138,6 +138,9 @@ class DrinkService(
         }
     }
 
+    // The receiver isn't used: it is there so this can only be called inside Db.query, where the query has a
+    // transaction to run in.
+    @Suppress("UnusedReceiverParameter")
     private fun JdbcTransaction.dailyGoal(userId: Int): Int =
         Users.select(Users.dailyGoalMl).where { Users.id eq userId }.single()[Users.dailyGoalMl]
 }
