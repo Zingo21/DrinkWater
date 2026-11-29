@@ -11,14 +11,8 @@ import org.erbeenjoyers.drinkwater.api.GoalDto
 import org.erbeenjoyers.drinkwater.api.MAX_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.MIN_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.UserDto
-import org.jetbrains.exposed.sql.ResultRow
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.plus
-import org.jetbrains.exposed.sql.deleteWhere
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.or
-import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.update
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 
 class UserService(private val db: Db) {
     private val usernamePattern = Regex("^[a-z0-9_.]{3,30}$")

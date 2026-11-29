@@ -4,25 +4,25 @@ import database.Db
 import database.DeviceTokens
 import database.DrinkLogs
 import database.Users
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.erbeenjoyers.drinkwater.api.Language
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
 import org.erbeenjoyers.drinkwater.reminders.nextReminder
-import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 import org.slf4j.LoggerFactory
-import org.erbeenjoyers.drinkwater.api.Language
 import push.Device
 import push.PushMessage
 import push.PushResult
 import push.PushSender
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 
 /** The reminder in a device's language. */
 fun reminderMessage(language: Language) = PushMessage(

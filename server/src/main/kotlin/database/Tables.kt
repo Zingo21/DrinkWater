@@ -3,7 +3,7 @@ package database
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
-import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.v1.core.*
 
 object Users : Table() {
     val id = integer("id").autoIncrement()

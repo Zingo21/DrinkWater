@@ -1,21 +1,17 @@
 package database
 
+import java.sql.Connection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.exposed.sql.Database
-import org.jetbrains.exposed.sql.SchemaUtils
-import org.jetbrains.exposed.sql.Table
-import org.jetbrains.exposed.sql.Transaction
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
-import org.jetbrains.exposed.sql.transactions.transactionManager
-import org.jetbrains.exposed.sql.vendors.currentDialect
-import java.sql.Connection
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.vendors.currentDialectMetadata
+import org.jetbrains.exposed.v1.jdbc.*
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.transactions.transactionManager
 
 /** Wraps the Exposed [Database] so every query runs on the IO dispatcher. */
 class Db(val database: Database) {
-    suspend fun <T> query(block: Transaction.() -> T): T =
+    suspend fun <T> query(block: JdbcTransaction.() -> T): T =
         withContext(Dispatchers.IO) { transaction(database) { block() } }
 }
 
@@ -43,8 +39,8 @@ object DatabaseFactory {
      * Adds columns that were introduced after a database was first created. Only plain additions are
      * handled, which is all SQLite can do in place, so new columns need a default for existing rows.
      */
-    private fun Transaction.addMissingColumns(vararg tables: Table) {
-        val existing = currentDialect.tableColumns(*tables)
+    private fun JdbcTransaction.addMissingColumns(vararg tables: Table) {
+        val existing = currentDialectMetadata.tableColumns(*tables)
         tables.forEach { table ->
             val names = existing[table].orEmpty().map { it.name.lowercase() }
             table.columns

@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Started by dependabot-yarn-lock.yml on the commit it adds to a Dependabot branch, which a push with
+  # GITHUB_TOKEN doesn't do by itself.
+  workflow_dispatch:
 
 concurrency:
   group: build-${{ github.ref }}

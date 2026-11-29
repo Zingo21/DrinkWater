@@ -5,13 +5,10 @@ import database.DrinkLogs
 import database.FriendshipStatus
 import database.Friendships
 import database.Users
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
-import org.jetbrains.exposed.sql.count
-import org.jetbrains.exposed.sql.max
-import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.sum
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
 
 data class AdminOverview(val users: Int, val activeLast7Days: Int, val drinksLast24Hours: Int, val mlLast24Hours: Int)
 

@@ -12,17 +12,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import org.jetbrains.exposed.sql.insert
-import push.NoPush
-import services.AdminService
-import services.DeviceService
-import services.NotificationService
-import services.UserService
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -31,6 +20,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.jetbrains.exposed.v1.jdbc.*
+import push.NoPush
+import services.AdminService
+import services.DeviceService
+import services.NotificationService
+import services.UserService
 
 class AdminPanelTest {
     private val dbFile = File.createTempFile("drinkwater-admin", ".db")

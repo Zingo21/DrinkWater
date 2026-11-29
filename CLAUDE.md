@@ -29,7 +29,11 @@ CI (`.github/workflows/build.yml`) runs exactly the server tests, app tests, deb
 build and the server image build (published from `main` as `:main`). Releases are `.github/workflows/release.yml`:
 a `v1.2.3` tag (a release published on GitHub) runs the tests, builds the APK signed with the keystore from repository
 secrets, attaches it to the release and publishes the image as `:1.2.3`, `:1.2` and `:latest` (README, "Releases").
-Build release too when touching Android dependencies: `lintVitalRelease` only runs there (it once caught an old
+Dependabot (`.github/dependabot.yml`) opens weekly update pull requests; it can't run Gradle, so
+`dependabot-yarn-lock.yml` regenerates `kotlin-js-store/wasm/yarn.lock` on them (Gradle in a read-only job, the commit
+in a job without Gradle) and starts `build.yml` on that commit with `workflow_dispatch`. When changing dependencies by
+hand, run `./gradlew kotlinWasmUpgradeYarnLock` from a clean `build/wasm` (CI installs from scratch and prunes what an
+incremental install keeps). Build release too when touching Android dependencies: `lintVitalRelease` only runs there (it once caught an old
 Fragment version pulled in by Firebase). iOS can only be built on macOS via Xcode; its Kotlin code in
 `iosMain` can't be compiled on Linux, so keep it small and say when it is unverified.
 
@@ -71,7 +75,8 @@ summarized for push via `describe()`.
 **Server layering.** `Application.module(config, push)` wires everything by hand (no DI): `DatabaseFactory`
 → `Db` → services → routes. Routes (`routes/`) are thin; logic and validation live in `services/`, which throw
 `ApiException(status, message)` that StatusPages turns into `ErrorResponse`. All DB access goes through
-`Db.query { }` (Exposed DSL, runs on Dispatchers.IO). Packages are top-level (`routes`, `services`, `database`,
+`Db.query { }` (Exposed 1.x DSL in a `JdbcTransaction`, runs on Dispatchers.IO; files import
+`org.jetbrains.exposed.v1.core.*` for tables and operators and `org.jetbrains.exposed.v1.jdbc.*` for queries and statements). Packages are top-level (`routes`, `services`, `database`,
 `auth`, `push`, `config`), not under `org.erbeenjoyers.drinkwater`.
 
 - **Schema changes:** tables are in `database/Tables.kt`. There are no migrations; on startup
