@@ -813,6 +813,19 @@ class ApiTest {
     }
 
     @Test
+    fun `the fingerprint a release image carries is used unless the host sets one`() {
+        val built = (1..32).joinToString(":") { "%02X".format(it) }
+        val own = (32 downTo 1).joinToString(":") { "%02x".format(it) }
+        fun config(vararg env: Pair<String, String>) = AndroidAppConfig.fromEnvironment(mapOf(*env)::get)
+
+        assertNull(config())
+        assertEquals(listOf(built), config(AndroidAppConfig.BUILT_IN_ENV to built)?.certFingerprints)
+        // compose.yaml passes ANDROID_APP_CERT_SHA256 on even when .env has none, as an empty value.
+        assertEquals(listOf(built), config("ANDROID_APP_CERT_SHA256" to "", AndroidAppConfig.BUILT_IN_ENV to built)?.certFingerprints)
+        assertEquals(listOf(own.uppercase()), config("ANDROID_APP_CERT_SHA256" to own, AndroidAppConfig.BUILT_IN_ENV to built)?.certFingerprints)
+    }
+
+    @Test
     fun `password checks are rate limited per client`() = apiTest { client ->
         val api = DrinkWaterApi("http://localhost", client)
         api.register("anna", "password123")
