@@ -40,6 +40,7 @@ import routes.authRoutes
 import routes.deviceRoutes
 import routes.drinkRoutes
 import routes.friendRoutes
+import routes.androidAppLinks
 import routes.healthRoutes
 import routes.notificationRoutes
 import routes.versionRoutes
@@ -151,5 +152,6 @@ fun Application.module(config: AppConfig, push: PushSender = PushSender.fromConf
         deviceRoutes(deviceService, push)
         healthRoutes(db)
         versionRoutes(config.version)
+        config.androidApp?.let { androidAppLinks(it) }
     }
 }

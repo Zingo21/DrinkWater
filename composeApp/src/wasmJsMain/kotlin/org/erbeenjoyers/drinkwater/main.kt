@@ -3,6 +3,8 @@
 package org.erbeenjoyers.drinkwater
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.ComposeViewport
@@ -36,9 +38,9 @@ fun main() {
     // Its own client: the push key is fetched before anyone logs in, and needs no token.
     val keyClient = DrinkWaterApi(server.url)
     val push = WebPush(settings) { keyClient.webPushKey() }
-    val invite = inviteCodeFromFragment(window.location.hash)
+    var invite by mutableStateOf(inviteCodeFromLink(window.location.pathname, window.location.hash))
     // Out of the address bar once read, so a reload or a bookmark doesn't carry the invite around.
-    if (invite != null) window.history.replaceState(null, "", window.location.pathname + window.location.search)
+    if (invite != null) window.history.replaceState(null, "", "/")
     ComposeViewport(document.body!!) {
         // Fonts from compose resources load asynchronously in a browser, so without this the app would draw first in
         // the fallback font and then jump to Fredoka and Figtree. Until both are here the page shows its background
@@ -52,6 +54,7 @@ fun main() {
             push = push,
             notificationPrompt = push,
             invite = invite,
+            onInviteTaken = { invite = null },
             shareLink = if (canShareLinks()) ::shareLink else null,
         )
     }

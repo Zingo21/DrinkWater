@@ -37,7 +37,8 @@ off without the subject), `TRUSTED_CLIENT_IP_HEADER` (rate limiting behind a pro
 `WEB_APP_DIR` (defaults to the web build in this checkout,
 if any), `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT` and `ADMIN_HOST` (admin panel, off unless the first is set) and
 `DRINKWATER_VERSION` (what `GET /version` reports and the apps show via `versionText`; the image gets it as a build
-argument from CI, the release version or `main (<short sha>)`, default `dev`).
+argument from CI, the release version or `main (<short sha>)`, default `dev`), and `ANDROID_APP_CERT_SHA256` /
+`ANDROID_APP_PACKAGE` (`/.well-known/assetlinks.json`, which lets the Android app open invite links; 404 without them).
 The app picks up `composeApp/google-services.json` only if
 the file exists.
 
@@ -93,9 +94,13 @@ it stores nothing about sent reminders, it checks whether one fell between the p
   (`WebPushSubscription.parse`), or the server could be made to post anywhere. Nudge rate limiting, and the cooldown on friend request notifications (so a stranger can't send, cancel and resend to flood someone), is in memory in `FriendService` (`PairCooldown`).
 - **Invites:** `Users.inviteCode` (128 random bits, base64url, made on first `GET /me/invite`, replaced by
   `/me/invite/reset`); `FriendService.acceptInvite` makes the two friends with no request, accepting one that is pending
-  either way, and notifies the inviter (`Notification.InviteAccepted`). The link is `https://<server>/#invite=<code>`
-  (`inviteLink`): the fragment never reaches the server, the web app's `main.kt` reads it, removes it from the address
-  bar and `AppViewModel` accepts it once someone is logged in. The invite dialog draws the QR code with qrose.
+  either way, and notifies the inviter (`Notification.InviteAccepted`). The link is `https://<server>/invite#<code>`
+  (`inviteLink`, `INVITE_PATH`): the fragment never reaches the server, which answers `/invite` with the web app.
+  `inviteCodeFromLink` reads it (and the older `/#invite=<code>`) in the web app's `main.kt`, which removes it from the
+  address bar, and in `MainActivity`, which Android opens for links to the release server's `/invite` (App Links:
+  `autoVerify` intent filter with the host from `drinkwater.releaseServerUrl`, `singleTask` + `onNewIntent` for a
+  running app, verified against `assetlinks.json`). `App` hands it to `AppViewModel.openInvite`, which accepts it once
+  someone is logged in. The invite dialog draws the QR code with qrose.
 - **Time zones:** stats, streaks and the leaderboard are computed per request in the caller's IANA zone (`tz`
   parameter / `timeZone` field, default UTC), see `services/Stats.kt`.
 - **Web app:** `routes/WebAppRoutes.kt` serves the built web app at `/` (the API routes are more specific and win).

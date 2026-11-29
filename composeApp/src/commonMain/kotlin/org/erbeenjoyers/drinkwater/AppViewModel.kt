@@ -102,8 +102,6 @@ class AppViewModel(
     private val push: PushRegistration? = null,
     /** Null on platforms that can't remind the user to drink. */
     private val reminders: ReminderScheduler? = null,
-    /** An invite code the app was opened with, accepted once someone is logged in, see [acceptInvite]. */
-    private var pendingInvite: String? = null,
 ) : ViewModel() {
     /** The logged-in user, or null while logged out. */
     var user by mutableStateOf<UserDto?>(null)
@@ -157,6 +155,9 @@ class AppViewModel(
     /** When this session last got a fresh token, see [refreshTokenIfDue]. */
     private var lastTokenRefresh: Instant? = null
 
+    /** An invite the app was opened with, waiting for someone to log in, see [openInvite]. */
+    private var pendingInvite: String? = null
+
     init {
         // Not a session coroutine: the version shows on the login screen too.
         launchSafely {
@@ -176,12 +177,18 @@ class AppViewModel(
             registerForPush()
             refreshTokenIfDue()
         }
-        if (pendingInvite != null) {
-            if (user != null) {
-                acceptPendingInvite()
-            } else {
-                auth = AuthState(notice = inviteNotice())
-            }
+    }
+
+    /**
+     * Someone opened an invite link (see [inviteLink]): when the app started, or, on Android, while it was open. The
+     * user becomes friends with whoever sent it now, or once they have logged in.
+     */
+    fun openInvite(code: String) {
+        pendingInvite = code
+        if (user != null) {
+            acceptPendingInvite()
+        } else {
+            auth = auth.copy(notice = inviteNotice())
         }
     }
 

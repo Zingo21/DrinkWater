@@ -3,7 +3,12 @@ package routes
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.server.http.content.staticFiles
+import io.ktor.server.response.header
+import io.ktor.server.response.respondFile
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
+import io.ktor.http.HttpHeaders
+import org.erbeenjoyers.drinkwater.api.INVITE_PATH
 import java.io.File
 
 /**
@@ -11,6 +16,12 @@ import java.io.File
  * so they win over the files.
  */
 fun Route.webApp(dir: File) {
+    // Invite links (INVITE_PATH) open the web app too, which reads the code from the fragment. The page refers to its
+    // files relative to itself, and from /invite that still means the root.
+    get(INVITE_PATH) {
+        call.response.header(HttpHeaders.CacheControl, "no-cache")
+        call.respondFile(File(dir, "index.html"))
+    }
     staticFiles("/", dir) {
         contentType { file ->
             when (file.extension) {

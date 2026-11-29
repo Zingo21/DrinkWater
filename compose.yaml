@@ -27,6 +27,8 @@ services:
       ADMIN_HOST: 0.0.0.0
       # Push to the web app, see "Push notifications" in README.md. Off unless .env sets it.
       WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
+      # Invite links open the Android app, see "Invite links that open the app" in README.md. Off unless .env sets it.
+      ANDROID_APP_CERT_SHA256: ${ANDROID_APP_CERT_SHA256:-}
     ports:
       # The app, on the host's own 127.0.0.1 for `tailscale funnel` (and curl on the host).
       - "127.0.0.1:8080:8080"

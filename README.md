@@ -244,6 +244,26 @@ The version comes from git tags: `v1.2.3` makes `versionName` 1.2.3 and `version
 to decide whether an APK is an update, so minor and patch stay below 100. A local build takes the newest tag in your
 checkout, or `-Pdrinkwater.version=1.2.3`; a signed build without either stops with an error.
 
+### Invite links that open the app
+
+An invite link (`https://<server>/invite#<code>`) opens the Android app instead of the browser when Android trusts that
+the server and the app belong together. The app says it handles links to the release server's `/invite`, and the
+server confirms it in `/.well-known/assetlinks.json` with the fingerprint of the key the app is signed with. Print the
+fingerprint with
+
+```
+keytool -list -v -keystore /path/to/drinkwater-release.jks -alias drinkwater
+```
+
+and put its `SHA256:` line in the server's `.env`, then run `update.sh`:
+
+```
+echo "ANDROID_APP_CERT_SHA256=AB:CD:…" >> ~/drinkwater/.env
+```
+
+Android checks when the app is installed or updated, so reinstall the app once the server has it. Without it, invite
+links open the web app, which works just as well.
+
 ## Push notifications
 
 A user with the app open gets notifications over the WebSocket. Otherwise the server pushes them to their
@@ -359,6 +379,9 @@ Run the server with `./gradlew :server:run` (port 8080). Configuration via envir
 * `ADMIN_PORT` and `ADMIN_HOST` – where the admin panel listens, default `127.0.0.1:8090`.
 * `DRINKWATER_VERSION` – the version `/version` reports and the apps show. The image sets it: `1.2.3` for a release,
   `main (6ce0990)` for a build of `main`. Default `dev`.
+* `ANDROID_APP_CERT_SHA256` – SHA-256 fingerprints (`AB:CD:…`, comma-separated) of the keys the Android app is signed
+  with, so that invite links open the app, see [Invite links that open the app](#invite-links-that-open-the-app).
+  `ANDROID_APP_PACKAGE` is its package, default `org.erbeenjoyers.drinkwater`.
 
 Login, registration, password changes and account deletion share a limit of 10 requests a minute per client
 address and answer `429 Too Many Requests` beyond that.
@@ -381,7 +404,7 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | POST 🔒 | `/friends/requests` | Send a friend request by username (accepts it if they already asked you) |
 | POST 🔒 | `/friends/requests/{id}/accept` | Accept an incoming request |
 | DELETE 🔒 | `/friends/requests/{id}` | Decline an incoming or cancel an outgoing request |
-| GET 🔒 | `/me/invite` | Your invite code, made on first use. The apps share it as `https://<server>/#invite=<code>` and as a QR code of that link |
+| GET 🔒 | `/me/invite` | Your invite code, made on first use. The apps share it as `https://<server>/invite#<code>` and as a QR code of that link |
 | POST 🔒 | `/me/invite/reset` | A new invite code; links with the old one stop working |
 | POST 🔒 | `/friends/invite` | Become friends at once with whoever the `code` in the body is the invite of (no request to accept: sharing the link was the consent) |
 | POST 🔒 | `/friends/{friendId}/nudge` | Remind a friend to drink (at most once every five minutes per friend) |
@@ -398,6 +421,8 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | WS 🔒 | `/notifications` | Live notifications as JSON while the app is open |
 | GET | `/health` | `OK` when the server is up and can reach its database, otherwise 503. For Docker and uptime monitors |
 | GET | `/version` | The version the server runs, which the apps show under the login form and in the account menu |
+| GET | `/invite` | The web app, for invite links (the code is in the fragment, which the browser keeps to itself) |
+| GET | `/.well-known/assetlinks.json` | Lets the Android app open invite links; 404 unless `ANDROID_APP_CERT_SHA256` is set |
 
 Run the server tests with `./gradlew :server:test`.
 

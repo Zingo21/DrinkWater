@@ -1,3 +1,4 @@
+import config.AndroidAppConfig
 import config.AppConfig
 import config.JwtConfig
 import io.ktor.client.HttpClient
@@ -31,6 +32,9 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.erbeenjoyers.drinkwater.api.AuthResponse
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
@@ -86,6 +90,7 @@ class ApiTest {
         push: PushSender = NoPush,
         webAppDir: File? = null,
         version: String = AppConfig.DEV_VERSION,
+        androidApp: AndroidAppConfig? = null,
         block: suspend ApplicationTestBuilder.(HttpClient) -> Unit,
     ) {
         val dbFile = File.createTempFile("drinkwater-test", ".db")
@@ -97,6 +102,7 @@ class ApiTest {
                         JwtConfig(secret = "test-secret"),
                         webAppDir = webAppDir,
                         version = version,
+                        androidApp = androidApp,
                     )
                     module(config, push)
                 }
@@ -740,6 +746,12 @@ class ApiTest {
                 assertTrue(wasm.headers[HttpHeaders.CacheControl]!!.contains("max-age=31536000"))
                 assertEquals("no-cache", client.get("/composeApp.js").headers[HttpHeaders.CacheControl])
 
+                // Invite links open the web app, which reads the code from the fragment.
+                val invite = client.get("/invite")
+                assertEquals(HttpStatusCode.OK, invite.status)
+                assertTrue(invite.bodyAsText().contains("<title>DrinkWater</title>"))
+                assertEquals("no-cache", invite.headers[HttpHeaders.CacheControl])
+
                 // The API is unaffected.
                 assertEquals("OK", client.get("/health").bodyAsText())
                 assertEquals(HttpStatusCode.NotFound, client.get("/missing.js").status)
@@ -749,6 +761,22 @@ class ApiTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `the server vouches for the Android app only when told its signing certificate`() {
+        apiTest { client ->
+            assertEquals(HttpStatusCode.NotFound, client.get("/.well-known/assetlinks.json").status)
+        }
+        val fingerprint = (1..32).joinToString(":") { "%02X".format(it) }
+        apiTest(androidApp = AndroidAppConfig(listOf(fingerprint))) { client ->
+            val response = client.get("/.well-known/assetlinks.json")
+            assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
+            val target = Json.parseToJsonElement(response.bodyAsText()).jsonArray.single().jsonObject["target"]!!.jsonObject
+            assertEquals("org.erbeenjoyers.drinkwater", target["package_name"]!!.jsonPrimitive.content)
+            assertEquals(listOf(fingerprint), target["sha256_cert_fingerprints"]!!.jsonArray.map { it.jsonPrimitive.content })
+        }
+        assertFailsWith<IllegalArgumentException> { AndroidAppConfig(listOf("AB:CD")) }
     }
 
     @Test
