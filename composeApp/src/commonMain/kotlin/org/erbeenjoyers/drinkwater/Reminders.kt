@@ -1,7 +1,7 @@
 package org.erbeenjoyers.drinkwater
 
 import com.russhwolf.settings.Settings
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
 
 /** Keeps the [ReminderSettings] on the device. They belong to the device, not the account. */

@@ -1,7 +1,7 @@
 package org.erbeenjoyers.drinkwater.ui
 
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -26,7 +26,7 @@ fun Instant.dayAndClockTime(): String {
 fun LocalDate.shortWeekday(): String = WEEKDAYS.getValue(appLanguage())[dayOfWeek.ordinal]
 
 /** `8 Oct`, or `8 okt` */
-fun LocalDate.dayAndMonth(): String = "$dayOfMonth ${MONTHS.getValue(appLanguage())[month.ordinal]}"
+fun LocalDate.dayAndMonth(): String = "$day ${MONTHS.getValue(appLanguage())[month.ordinal]}"
 
 // Written out rather than asked of the platform: kotlinx-datetime has no names, and the web has no locale data here.
 private val WEEKDAYS = mapOf(

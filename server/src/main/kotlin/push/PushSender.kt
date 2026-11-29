@@ -112,9 +112,14 @@ class FcmPushSender(serviceAccountFile: File) : PushSender {
 
         try {
             credentials.refreshIfExpired()
+            // Null only when Google handed out no token, which refreshIfExpired reports by throwing; just in case.
+            val token = credentials.accessToken?.tokenValue ?: run {
+                log.warn("Google gave no access token for FCM")
+                return@withContext PushResult.FAILED
+            }
             val request = HttpRequest.newBuilder(sendUri)
                 .timeout(TIMEOUT)
-                .header("Authorization", "Bearer ${credentials.accessToken.tokenValue}")
+                .header("Authorization", "Bearer $token")
                 .header("Content-Type", "application/json; charset=utf-8")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build()

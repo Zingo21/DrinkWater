@@ -56,7 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import drinkwater.composeapp.generated.resources.*
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import org.erbeenjoyers.drinkwater.StatsState
 import org.erbeenjoyers.drinkwater.api.DayTotalDto
