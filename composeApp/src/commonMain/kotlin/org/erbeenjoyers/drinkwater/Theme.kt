@@ -19,7 +19,6 @@ import com.russhwolf.settings.Settings
 import drinkwater.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 /** Light or dark, as the user picked under Appearance; [System] follows the phone or computer, also when it changes. */
 enum class ThemeChoice(val label: StringResource) {
