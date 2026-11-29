@@ -1,0 +1,79 @@
+name: Dependabot yarn lock
+
+# Dependabot changes versions in gradle/libs.versions.toml but can't run Gradle, so when an update changes the web
+# app's npm packages (Ktor brings `ws`, for one) kotlin-js-store/wasm/yarn.lock goes stale and the web build stops
+# with "Lock file was changed". This regenerates the lock on Dependabot's pull requests, commits it to the branch and
+# starts the build on that commit: a push with GITHUB_TOKEN starts no workflow by itself, a workflow_dispatch does.
+on:
+  pull_request:
+    paths:
+      - gradle/libs.versions.toml
+
+jobs:
+  # Runs Gradle, and with it the build code of whatever versions Dependabot proposes, so it gets no write access.
+  regenerate:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Regenerate the yarn lock
+        run: ./gradlew kotlinWasmUpgradeYarnLock
+
+      - id: diff
+        run: |
+          if git diff --quiet -- kotlin-js-store/wasm/yarn.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff -- kotlin-js-store/wasm/yarn.lock
+          fi
+
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: yarn-lock
+          path: kotlin-js-store/wasm/yarn.lock
+
+  # Runs no build code: it only commits the file the job above made and starts the build on the new commit.
+  commit:
+    needs: regenerate
+    if: needs.regenerate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: yarn-lock
+          path: kotlin-js-store/wasm
+
+      - name: Commit the lock and start the build
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add kotlin-js-store/wasm/yarn.lock
+          git commit -m "Update the web app's yarn lock for these versions"
+          git push origin "HEAD:$BRANCH"
+          gh workflow run build.yml --ref "$BRANCH"
