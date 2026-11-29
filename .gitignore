@@ -19,7 +19,7 @@ captures
 drinkwater.db
 *service-account*.json
 iosApp/Configuration/Local.xcconfig
-composeApp/google-services.json
+androidApp/google-services.json
 *.jks
 *.keystore
 .env

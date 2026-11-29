@@ -34,6 +34,7 @@ Everything is Kotlin. The repository has three Gradle modules:
 | `server` | Ktor server: accounts (JWT), friends, drinks, stats, notifications over WebSocket, push to Android (Firebase) and the web (Web Push), reminders for the web app, an admin panel. SQLite through Exposed. |
 | `shared` | The API's request and response types and `DrinkWaterApi`, the one HTTP client for it, used by the apps and the server's tests. |
 | `composeApp` | The app's UI in Compose Multiplatform, built for Android, the web (Kotlin/Wasm) and iOS. |
+| `androidApp` | The Android app: `MainActivity`, push, reminders and secure storage on Android, around `composeApp`'s UI. |
 
 `iosApp` is the Xcode project for the native iOS app, which needs a paid Apple developer account to share, so iPhones
 normally use the web app. `setup.sh`, `compose.yaml` and the `Dockerfile` run the server on a Docker host.
@@ -238,7 +239,7 @@ drinkwater.signing.keyAlias=drinkwater
 drinkwater.signing.keyPassword=<key password>
 ```
 
-`./gradlew :composeApp:assembleRelease` then writes a signed APK to `composeApp/build/outputs/apk/release/`. The same
+`./gradlew :androidApp:assembleRelease` then writes a signed APK to `androidApp/build/outputs/apk/release/`. The same
 keys also work as `-P` Gradle properties. Without them the release build still works but is unsigned, which is what CI
 builds. Normally GitHub builds the APK for you, see [Releases](#releases); building it yourself is for trying things out.
 
@@ -292,7 +293,7 @@ subscriptions that point anywhere else.
 
 1. Create a project in the [Firebase console](https://console.firebase.google.com) and add an Android app
    with the package name `org.erbeenjoyers.drinkwater`.
-2. Download its `google-services.json` into `composeApp/`. The build picks it up automatically.
+2. Download its `google-services.json` into `androidApp/`. The build picks it up automatically.
 3. Under Project settings → Service accounts, generate a private key. Keep the file out of the repository
    and start the server with `FCM_SERVICE_ACCOUNT_FILE` pointing at it.
 
