@@ -59,7 +59,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Tests
-        run: ./gradlew :server:test :composeApp:testDebugUnitTest
+        run: ./gradlew :server:test :composeApp:testAndroidHostTest
 
       - name: Build signed APK, server and web app
         env:
@@ -72,7 +72,7 @@ jobs:
         run: |
           # Outside the checkout, so nothing can pick the key up by accident.
           echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          ./gradlew :composeApp:assembleRelease :server:installDist :composeApp:wasmJsBrowserDistribution \
+          ./gradlew :androidApp:assembleRelease :server:installDist :composeApp:wasmJsBrowserDistribution \
             -Pdrinkwater.version="$VERSION" \
             -Pdrinkwater.releaseServerUrl="$SERVER_URL" \
             -Pdrinkwater.signing.storeFile="$RUNNER_TEMP/release.jks" \
@@ -80,7 +80,7 @@ jobs:
             -Pdrinkwater.signing.keyAlias="$KEY_ALIAS" \
             -Pdrinkwater.signing.keyPassword="$KEY_PASSWORD"
           rm "$RUNNER_TEMP/release.jks"
-          cp composeApp/build/outputs/apk/release/composeApp-release.apk "$RUNNER_TEMP/drinkwater-$VERSION.apk"
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "$RUNNER_TEMP/drinkwater-$VERSION.apk"
 
       - uses: docker/setup-buildx-action@v4
 

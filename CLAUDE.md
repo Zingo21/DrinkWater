@@ -3,9 +3,11 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 DrinkWater is a Kotlin Multiplatform app for motivating yourself and your friends to drink water: accounts,
-friends, logging drinks, stats, nudges and notifications. Three Gradle modules: `server` (Ktor, JVM),
-`shared` (KMP: API models and HTTP client, used by both server and app) and `composeApp` (Compose
-Multiplatform UI for Android, iOS and the web via Kotlin/Wasm). `iosApp` is the Xcode entry point; iPhone
+friends, logging drinks, stats, nudges and notifications. Four Gradle modules: `server` (Ktor, JVM),
+`shared` (KMP: API models and HTTP client, used by both server and app), `composeApp` (Compose
+Multiplatform UI for Android, iOS and the web via Kotlin/Wasm; an Android library, not an app) and `androidApp` (the
+Android app around it: `MainActivity` and the Android-only pieces, its own module because AGP 9 doesn't support
+`com.android.application` next to the multiplatform plugin). `iosApp` is the Xcode entry point; iPhone
 users without a paid Apple account use the web app, which the server itself serves. README.md has the full endpoint
 table, environment variables and device setup.
 
@@ -16,8 +18,8 @@ table, environment variables and device setup.
 ./gradlew :server:test                        # server tests (in-process server + real shared client)
 ./gradlew :server:test --tests 'ApiTest'      # one class; add a method name for one test:
 ./gradlew :server:test --tests 'ApiTest.changing the password logs out other devices'
-./gradlew :composeApp:testDebugUnitTest       # app unit tests (commonTest, run on the JVM)
-./gradlew :composeApp:assembleDebug :composeApp:assembleRelease
+./gradlew :composeApp:testAndroidHostTest     # app unit tests (commonTest, run on the JVM)
+./gradlew :androidApp:assembleDebug :androidApp:assembleRelease
 ./gradlew :composeApp:wasmJsBrowserDistribution  # web app; :server:run then serves it at /
 ./gradlew :composeApp:wasmJsBrowserDevelopmentRun # web dev server on :8081, proxies the API to :8080
 ./gradlew :server:run --args="reset-password <username>"   # maintenance command, see Commands.kt
@@ -43,7 +45,7 @@ if any), `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT` and `ADMIN_HOST` (admin panel, of
 `DRINKWATER_VERSION` (what `GET /version` reports and the apps show via `versionText`; the image gets it as a build
 argument from CI, the release version or `main (<short sha>)`, default `dev`), and `ANDROID_APP_CERT_SHA256` /
 `ANDROID_APP_PACKAGE` (`/.well-known/assetlinks.json`, which lets the Android app open invite links; 404 without them).
-The app picks up `composeApp/google-services.json` only if
+The app picks up `androidApp/google-services.json` only if
 the file exists.
 
 Deployment (README, "Hosting the server"): CI builds the `Dockerfile` on every run and publishes it to
@@ -172,7 +174,7 @@ without one; `RELEASE_SERVER_URL` in `Local.xcconfig` on iOS)
 and can switch to other `https://` servers from the login screen (`ServerConfig.httpsOnly`). Debug builds use a dev URL set at build time
 (`drinkwater.serverUrl` Gradle property or `local.properties` on Android, `DEV_SERVER_URL` in
 `iosApp/Configuration/Config.xcconfig` / untracked `Local.xcconfig` on iOS) and can switch to any server, HTTP
-included. Plain HTTP is only allowed in debug (`src/androidDebug/AndroidManifest.xml`, `NSAllowsLocalNetworking`).
+included. Plain HTTP is only allowed in debug (`androidApp/src/debug/AndroidManifest.xml`, `NSAllowsLocalNetworking`).
 
 ## Conventions
 
@@ -186,5 +188,5 @@ included. Plain HTTP is only allowed in debug (`src/androidDebug/AndroidManifest
   (`NotificationService`, `reminderMessage`) are written in it. Android's own reminder notification uses
   `res/values{,-sv}/strings.xml`, and `index.html` has its own Swedish for the pages it shows itself.
 - Library versions live in `gradle/libs.versions.toml`; reference them as `libs.*`.
-- `drinkwater.db`, `local.properties`, `Local.xcconfig`, `composeApp/google-services.json` and `*service-account*.json` (the FCM server key) are
+- `drinkwater.db`, `local.properties`, `Local.xcconfig`, `androidApp/google-services.json` and `*service-account*.json` (the FCM server key) are
   gitignored; keep it that way.
