@@ -4,7 +4,6 @@ import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.jetbrains.exposed.v1.core.*
-import org.jetbrains.exposed.v1.jdbc.*
 
 object Users : Table() {
     val id = integer("id").autoIncrement()
