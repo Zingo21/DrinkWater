@@ -19,6 +19,8 @@ data class DeviceRegistration(
     val platform: DevicePlatform,
     val reminders: ReminderSettings? = null,
     val timeZone: String? = null,
+    /** The app's [Language] tag, which the server writes this device's push notifications in. */
+    val language: String? = null,
 )
 
 /** The server's VAPID public key (base64url): the `applicationServerKey` browsers subscribe with. */

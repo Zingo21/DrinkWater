@@ -1,3 +1,4 @@
+import config.AndroidAppConfig
 import config.AppConfig
 import config.JwtConfig
 import io.ktor.client.HttpClient
@@ -31,10 +32,15 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.erbeenjoyers.drinkwater.api.AuthResponse
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
+import org.erbeenjoyers.drinkwater.api.Language
+import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogRequest
 import org.erbeenjoyers.drinkwater.api.FriendRequestCreate
@@ -86,6 +92,7 @@ class ApiTest {
         push: PushSender = NoPush,
         webAppDir: File? = null,
         version: String = AppConfig.DEV_VERSION,
+        androidApp: AndroidAppConfig? = null,
         block: suspend ApplicationTestBuilder.(HttpClient) -> Unit,
     ) {
         val dbFile = File.createTempFile("drinkwater-test", ".db")
@@ -97,6 +104,7 @@ class ApiTest {
                         JwtConfig(secret = "test-secret"),
                         webAppDir = webAppDir,
                         version = version,
+                        androidApp = androidApp,
                     )
                     module(config, push)
                 }
@@ -489,6 +497,37 @@ class ApiTest {
     }
 
     @Test
+    fun `an app in Swedish gets the server's messages and its pushes in Swedish`() {
+        val push = RecordingPush()
+        apiTest(push) { client ->
+            val anna = DrinkWaterApi("http://localhost", client, Language.Swedish)
+            val bertil = DrinkWaterApi("http://localhost", client)
+            anna.register("anna", "password123")
+            bertil.register("bertil", "password123")
+            anna.registerDevice("phone", DevicePlatform.ANDROID)
+
+            assertEquals("Fel lösenord", assertFailsWith<ApiError> { anna.deleteAccount("wrong-password") }.message)
+            assertEquals("Wrong password", assertFailsWith<ApiError> { bertil.deleteAccount("wrong-password") }.message)
+
+            bertil.sendFriendRequest("anna")
+            assertEquals(listOf("bertil skickade en vänförfrågan till dig"), push.drain().map { it.second.body })
+        }
+    }
+
+    @Test
+    fun `the language is the first one asked for that DrinkWater speaks`() {
+        assertEquals(Language.Swedish, Language.fromAcceptLanguage("sv-SE,sv;q=0.9,en;q=0.8"))
+        assertEquals(Language.Swedish, Language.fromAcceptLanguage("de-DE, sv;q=0.5"))
+        assertEquals(Language.English, Language.fromAcceptLanguage("en-GB,sv;q=0.9"))
+        assertEquals(Language.English, Language.fromAcceptLanguage("de"))
+        assertEquals(Language.English, Language.fromAcceptLanguage(null))
+        assertEquals(Language.Swedish, Language.of("sv_SE"))
+        assertEquals("vatten", drinkName("Vatten", Language.Swedish))
+        assertEquals("water", drinkName("Vatten", Language.English))
+        assertEquals("Lemonad", drinkName("Lemonad", Language.English))
+    }
+
+    @Test
     fun `opening someone's invite link makes you friends at once`() {
         val push = RecordingPush()
         apiTest(push) { client ->
@@ -556,7 +595,7 @@ class ApiTest {
             val pushed = push.drain()
             assertEquals(setOf("phone", "old-phone"), pushed.map { it.first }.toSet())
             assertEquals(2, pushed.size)
-            assertTrue(pushed.all { it.second.body == "anna drank 330 ml ${water.name}" })
+            assertTrue(pushed.all { it.second.body == "anna drank 330 ml water" })
 
             // The token FCM reported as gone has been forgotten.
             anna.nudge(bertilUser.id)
@@ -740,6 +779,12 @@ class ApiTest {
                 assertTrue(wasm.headers[HttpHeaders.CacheControl]!!.contains("max-age=31536000"))
                 assertEquals("no-cache", client.get("/composeApp.js").headers[HttpHeaders.CacheControl])
 
+                // Invite links open the web app, which reads the code from the fragment.
+                val invite = client.get("/invite")
+                assertEquals(HttpStatusCode.OK, invite.status)
+                assertTrue(invite.bodyAsText().contains("<title>DrinkWater</title>"))
+                assertEquals("no-cache", invite.headers[HttpHeaders.CacheControl])
+
                 // The API is unaffected.
                 assertEquals("OK", client.get("/health").bodyAsText())
                 assertEquals(HttpStatusCode.NotFound, client.get("/missing.js").status)
@@ -749,6 +794,22 @@ class ApiTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `the server vouches for the Android app only when told its signing certificate`() {
+        apiTest { client ->
+            assertEquals(HttpStatusCode.NotFound, client.get("/.well-known/assetlinks.json").status)
+        }
+        val fingerprint = (1..32).joinToString(":") { "%02X".format(it) }
+        apiTest(androidApp = AndroidAppConfig(listOf(fingerprint))) { client ->
+            val response = client.get("/.well-known/assetlinks.json")
+            assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
+            val target = Json.parseToJsonElement(response.bodyAsText()).jsonArray.single().jsonObject["target"]!!.jsonObject
+            assertEquals("org.erbeenjoyers.drinkwater", target["package_name"]!!.jsonPrimitive.content)
+            assertEquals(listOf(fingerprint), target["sha256_cert_fingerprints"]!!.jsonArray.map { it.jsonPrimitive.content })
+        }
+        assertFailsWith<IllegalArgumentException> { AndroidAppConfig(listOf("AB:CD")) }
     }
 
     @Test

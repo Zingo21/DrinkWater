@@ -2,6 +2,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -137,6 +138,10 @@ android {
         // device, set drinkwater.serverUrl=http://<your-ip>:8080 in local.properties or pass it with -P.
         buildConfigField("String", "DEV_SERVER_URL", "\"$devServerUrl\"")
         buildConfigField("String", "RELEASE_SERVER_URL", "\"$releaseServerUrl\"")
+        // Invite links to the release server open the app (AndroidManifest.xml). Builds without a release server, which
+        // can't be released, get a host that never resolves.
+        manifestPlaceholders["inviteHost"] =
+            releaseServerUrl.takeIf { it.isNotEmpty() }?.let { URI(it).host } ?: "drinkwater.invalid"
     }
     buildFeatures {
         buildConfig = true

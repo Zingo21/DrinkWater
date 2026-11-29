@@ -18,12 +18,11 @@ import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
-import androidx.compose.material.TextFieldDefaults
-import org.erbeenjoyers.drinkwater.muted
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
+import androidx.compose.material.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +36,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.AuthState
+import org.erbeenjoyers.drinkwater.muted
 import org.erbeenjoyers.drinkwater.normalizeServerUrl
+import org.jetbrains.compose.resources.stringResource
 
 /** Lets debug builds point the app at another server, e.g. a computer on the same wifi. */
 data class ServerChoice(
@@ -83,7 +85,7 @@ fun AuthScreen(
             Text("DrinkWater", style = MaterialTheme.typography.h2)
             Spacer(Modifier.height(4.dp))
             Text(
-                if (registering) "Create an account" else "Log in to your account",
+                stringResource(if (registering) Res.string.auth_register_title else Res.string.auth_log_in_title),
                 style = MaterialTheme.typography.body1,
                 color = MaterialTheme.colors.muted,
             )
@@ -95,7 +97,7 @@ fun AuthScreen(
                     username = it
                     onInputChanged()
                 },
-                label = { Text("Username") },
+                label = { Text(stringResource(Res.string.username)) },
                 singleLine = true,
                 enabled = !state.busy,
                 keyboardOptions = KeyboardOptions(
@@ -113,7 +115,7 @@ fun AuthScreen(
                     password = it
                     onInputChanged()
                 },
-                label = { Text("Password") },
+                label = { Text(stringResource(Res.string.password)) },
                 singleLine = true,
                 enabled = !state.busy,
                 visualTransformation = PasswordVisualTransformation(),
@@ -125,7 +127,7 @@ fun AuthScreen(
             if (registering) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "At least 8 characters",
+                    stringResource(Res.string.password_hint, MIN_PASSWORD_LENGTH),
                     style = MaterialTheme.typography.caption,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -151,7 +153,7 @@ fun AuthScreen(
                 if (state.busy) {
                     CircularProgressIndicator(Modifier.size(20.dp), color = MaterialTheme.colors.onPrimary, strokeWidth = 2.dp)
                 } else {
-                    Text(if (registering) "Create account" else "Log in")
+                    Text(stringResource(if (registering) Res.string.create_account else Res.string.log_in))
                 }
             }
             TextButton(
@@ -161,11 +163,11 @@ fun AuthScreen(
                 },
                 enabled = !state.busy,
             ) {
-                Text(if (registering) "Already have an account? Log in" else "New here? Create an account")
+                Text(stringResource(if (registering) Res.string.have_account else Res.string.new_here))
             }
             if (!registering) {
                 Text(
-                    "Forgot your password? Ask whoever runs the DrinkWater server to reset it.",
+                    stringResource(Res.string.forgot_password),
                     style = MaterialTheme.typography.caption,
                     color = MaterialTheme.colors.muted,
                     textAlign = TextAlign.Center,
@@ -176,7 +178,7 @@ fun AuthScreen(
                 var editing by rememberSaveable { mutableStateOf(false) }
                 Spacer(Modifier.height(16.dp))
                 TextButton(onClick = { editing = true }, enabled = !state.busy) {
-                    Text("Server: ${server.current}", style = MaterialTheme.typography.caption)
+                    Text(stringResource(Res.string.server_current, server.current), style = MaterialTheme.typography.caption)
                 }
                 if (editing) {
                     ServerDialog(
@@ -210,17 +212,11 @@ private fun ServerDialog(server: ServerChoice, onDismiss: () -> Unit, onSave: (S
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Server") },
+        title = { Text(stringResource(Res.string.server)) },
         text = {
             Column {
                 Text(
-                    if (server.httpsOnly) {
-                        "Ask whoever runs your server for its address, e.g. https://drinkwater.example.com. " +
-                            "Your account belongs to one server, so you log in again after switching."
-                    } else {
-                        "To use a server on your computer from a phone, enter the computer's IP address, " +
-                            "e.g. http://192.168.1.20:8080."
-                    },
+                    stringResource(if (server.httpsOnly) Res.string.server_help_https else Res.string.server_help_local),
                     style = MaterialTheme.typography.body2,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -241,11 +237,7 @@ private fun ServerDialog(server: ServerChoice, onDismiss: () -> Unit, onSave: (S
                 if (url == null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        if (server.httpsOnly) {
-                            "Enter https:// followed by the server's address"
-                        } else {
-                            "Enter http:// or https:// followed by an address and port"
-                        },
+                        stringResource(if (server.httpsOnly) Res.string.server_error_https else Res.string.server_error_any),
                         color = MaterialTheme.colors.error,
                         style = MaterialTheme.typography.caption,
                     )
@@ -253,14 +245,14 @@ private fun ServerDialog(server: ServerChoice, onDismiss: () -> Unit, onSave: (S
             }
         },
         confirmButton = {
-            TextButton(onClick = { url?.let(onSave) }, enabled = url != null) { Text("Save") }
+            TextButton(onClick = { url?.let(onSave) }, enabled = url != null) { Text(stringResource(Res.string.save)) }
         },
         dismissButton = {
             Row {
                 if (server.current != server.default) {
-                    TextButton(onClick = { onSave(server.default) }) { Text("Use default") }
+                    TextButton(onClick = { onSave(server.default) }) { Text(stringResource(Res.string.use_default)) }
                 }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
             }
         },
     )

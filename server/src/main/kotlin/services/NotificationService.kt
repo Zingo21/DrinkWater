@@ -81,8 +81,8 @@ class NotificationService(
 
     private suspend fun pushTo(userId: Int, notification: Notification) {
         try {
-            val message = PushMessage(title = "DrinkWater", body = notification.describe())
             devices.devices(userId).forEach { device ->
+                val message = PushMessage(title = "DrinkWater", body = notification.describe(device.language))
                 if (push.send(device, message) == PushResult.UNREGISTERED) devices.forget(device.token)
             }
         } catch (e: CancellationException) {

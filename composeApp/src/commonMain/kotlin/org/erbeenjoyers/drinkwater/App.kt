@@ -33,6 +33,7 @@ import org.erbeenjoyers.drinkwater.ui.ServerChoice
  * @param appVersion this app's version, shown next to the server's (see [versionText]); null in the web app, which is
  *   the server's own.
  * @param invite an invite code the app was opened with (see [inviteLink]), accepted once someone is logged in.
+ * @param onInviteTaken called once [invite] has been handed over, so that it is handed over only once.
  * @param shareLink hands a link to the platform's share sheet, or null where there is none (then the link is copied).
  * @param onDarkTheme told whether the app is dark whenever that changes, for system bars drawn over the app's
  *   background, whose icons must contrast with it.
@@ -47,11 +48,14 @@ fun App(
     notificationPrompt: NotificationPrompt? = null,
     appVersion: String? = null,
     invite: String? = null,
+    onInviteTaken: () -> Unit = {},
     shareLink: ((String) -> Unit)? = null,
     onDarkTheme: (dark: Boolean) -> Unit = {},
 ) {
     val themes = remember(settings) { ThemeStore(settings) }
     var theme by remember { mutableStateOf(themes.load()) }
+    val customAmounts = remember(settings) { CustomAmountStore(settings) }
+    var customAmountMl by remember { mutableStateOf(customAmounts.load()) }
     DrinkWaterTheme(theme) {
         val dark = !MaterialTheme.colors.isLight
         LaunchedEffect(dark) { onDarkTheme(dark) }
@@ -59,7 +63,13 @@ fun App(
         var serverUrl by remember { mutableStateOf(if (server.editable) serverUrls.load(server.httpsOnly) ?: server.url else server.url) }
         // Keyed on the server so that picking another one starts over with a fresh client.
         val viewModel = viewModel(key = serverUrl) {
-            AppViewModel(DrinkWaterApi(serverUrl), SessionStore(settings), ReminderStore(settings), push, reminders, invite)
+            AppViewModel(DrinkWaterApi(serverUrl, language = appLanguage()), SessionStore(settings), ReminderStore(settings), push, reminders)
+        }
+        LaunchedEffect(viewModel, invite) {
+            if (invite != null) {
+                viewModel.openInvite(invite)
+                onInviteTaken()
+            }
         }
         val scaffoldState = rememberScaffoldState()
         val version = versionText(appVersion, viewModel.serverVersion)
@@ -108,6 +118,11 @@ fun App(
                         onThemeChange = { choice ->
                             themes.save(choice)
                             theme = choice
+                        },
+                        customAmountMl = customAmountMl,
+                        onCustomAmountChange = { amount ->
+                            customAmounts.save(amount)
+                            customAmountMl = amount
                         },
                     )
                 }

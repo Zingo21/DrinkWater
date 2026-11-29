@@ -1,0 +1,31 @@
+# Weekly pull requests for outdated dependencies, and right away for ones with a security advisory. Minor and patch
+# updates come grouped, one pull request per ecosystem, so that they don't bury the repository in pull requests; a
+# major update gets its own, since it is the kind that needs code changes. CI builds and tests each one like any other
+# pull request.
+version: 2
+updates:
+  # The versions in gradle/libs.versions.toml and the Gradle wrapper.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gradle-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The server image's Java runtime (Dockerfile). It stays on Java 21, which the server and shared modules target.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]

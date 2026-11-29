@@ -7,6 +7,7 @@ import auth.UserPrincipal
 import auth.webSocketProtocolToken
 import config.AppConfig
 import database.DatabaseFactory
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -34,12 +35,14 @@ import io.ktor.server.websocket.pingPeriod
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.erbeenjoyers.drinkwater.api.ErrorResponse
+import org.erbeenjoyers.drinkwater.api.Language
 import push.PushSender
 import routes.PASSWORD_RATE_LIMIT
 import routes.authRoutes
 import routes.deviceRoutes
 import routes.drinkRoutes
 import routes.friendRoutes
+import routes.androidAppLinks
 import routes.healthRoutes
 import routes.notificationRoutes
 import routes.versionRoutes
@@ -95,7 +98,8 @@ fun Application.module(config: AppConfig, push: PushSender = PushSender.fromConf
 
     install(StatusPages) {
         exception<ApiException> { call, cause ->
-            call.respond(cause.status, ErrorResponse(cause.message))
+            val language = Language.fromAcceptLanguage(call.request.headers[HttpHeaders.AcceptLanguage])
+            call.respond(cause.status, ErrorResponse(cause.message(language)))
         }
         exception<BadRequestException> { call, _ ->
             call.respond(HttpStatusCode.BadRequest, ErrorResponse("Invalid request body"))
@@ -151,5 +155,6 @@ fun Application.module(config: AppConfig, push: PushSender = PushSender.fromConf
         deviceRoutes(deviceService, push)
         healthRoutes(db)
         versionRoutes(config.version)
+        config.androidApp?.let { androidAppLinks(it) }
     }
 }

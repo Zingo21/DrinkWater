@@ -12,6 +12,9 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF3F5">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1A22">
     <meta name="color-scheme" content="light dark">
+    <!-- The app's fonts (Theme.kt), fetched while the app itself loads; main.kt waits for them before drawing. -->
+    <link rel="preload" href="composeResources/drinkwater.composeapp.generated.resources/font/fredoka.ttf" as="fetch" crossorigin>
+    <link rel="preload" href="composeResources/drinkwater.composeapp.generated.resources/font/figtree.ttf" as="fetch" crossorigin>
     <style>
         html, body { margin: 0; height: 100%; overflow: hidden; background: #EEF3F5; color: #0F2E3A; }
         /* So a dark device doesn't flash white while the app loads; the app then draws its own background. */
@@ -36,6 +39,11 @@
         }
     </style>
     <script>
+        // This page's own text, before and around the app, in Swedish where the browser asks for it like the app does.
+        var swedish = /^sv\b/i.test(navigator.language || "");
+        if (swedish) document.documentElement.lang = "sv";
+    </script>
+    <script>
         // Shows #crashed when the app has stopped for good, instead of leaving a white page, with what the browser said:
         // reloading usually helps, and the text is something to send whoever runs the server. Two signs mean that:
         // kotlinx.coroutines saying a coroutine's error handler itself failed, which is how Compose stopping looks,
@@ -48,9 +56,13 @@
                 if (details === null || document.body === null || document.getElementById("crashed") !== null) return;
                 var box = document.createElement("div");
                 box.id = "crashed";
-                box.innerHTML = "<p><strong>DrinkWater stopped working.</strong></p>" +
-                    "<p>Reloading usually helps. If it keeps happening, send whoever runs the server what it says below.</p>" +
-                    "<p><button type=\"button\">Reload</button></p><pre></pre>";
+                box.innerHTML = swedish
+                    ? "<p><strong>DrinkWater slutade fungera.</strong></p>" +
+                        "<p>Det brukar hjälpa att ladda om. Händer det igen, skicka det som står nedan till den som driver servern.</p>" +
+                        "<p><button type=\"button\">Ladda om</button></p><pre></pre>"
+                    : "<p><strong>DrinkWater stopped working.</strong></p>" +
+                        "<p>Reloading usually helps. If it keeps happening, send whoever runs the server what it says below.</p>" +
+                        "<p><button type=\"button\">Reload</button></p><pre></pre>";
                 box.querySelector("button").onclick = function () { location.reload(); };
                 box.querySelector("pre").textContent = details;
                 document.body.appendChild(box);
@@ -86,7 +98,12 @@
             if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
         } else {
             document.addEventListener("DOMContentLoaded", function () {
-                document.getElementById("unsupported").style.display = "flex";
+                var box = document.getElementById("unsupported");
+                if (swedish) {
+                    box.innerHTML = "<p><strong>DrinkWater behöver en nyare webbläsare.</strong></p>" +
+                        "<p>På iPhone, uppdatera till iOS 18.2 eller senare under Inställningar → Allmänt → Programuppdatering.</p>";
+                }
+                box.style.display = "flex";
             });
         }
     </script>

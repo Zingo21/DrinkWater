@@ -24,6 +24,8 @@ data class AppConfig(
     val webPush: WebPushConfig? = null,
     /** What `GET /version` reports; the image sets it when CI builds it, see the Dockerfile. */
     val version: String = DEV_VERSION,
+    /** The Android app that may open this server's invite links, or null to leave them to the browser. */
+    val androidApp: AndroidAppConfig? = null,
 ) {
     companion object {
         private const val DEV_JWT_SECRET = "dev-only-secret-change-me"
@@ -56,8 +58,8 @@ data class AppConfig(
 
         /**
          * Reads `DATABASE_URL`, `JWT_SECRET`, `FCM_SERVICE_ACCOUNT_FILE`, `WEB_APP_DIR`, `TRUSTED_CLIENT_IP_HEADER`,
-         * `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT`, `ADMIN_HOST`, `WEB_PUSH_SUBJECT`, `WEB_PUSH_KEYS_FILE` and
-         * `DRINKWATER_VERSION` from the environment. Outside development mode `JWT_SECRET` is required, so a real
+         * `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT`, `ADMIN_HOST`, `WEB_PUSH_SUBJECT`, `WEB_PUSH_KEYS_FILE`,
+         * `DRINKWATER_VERSION`, `ANDROID_APP_CERT_SHA256` and `ANDROID_APP_PACKAGE` from the environment. Outside development mode `JWT_SECRET` is required, so a real
          * deployment never signs tokens with the dev secret.
          */
         fun fromEnvironment(developmentMode: Boolean): AppConfig {
@@ -79,6 +81,7 @@ data class AppConfig(
                     WebPushConfig(subject, keysFile = System.getenv("WEB_PUSH_KEYS_FILE") ?: "vapid.keys")
                 },
                 version = System.getenv("DRINKWATER_VERSION")?.takeIf { it.isNotBlank() } ?: DEV_VERSION,
+                androidApp = AndroidAppConfig.fromEnvironment(),
             )
         }
     }
@@ -116,3 +119,31 @@ data class JwtConfig(
     val realm: String = "DrinkWater",
     val tokenLifetime: Duration = 30.days,
 )
+
+/**
+ * The Android app that may open invite links (App Links, `/.well-known/assetlinks.json`): its [packageName] and the
+ * SHA-256 fingerprints of the certificates it is signed with, as `AB:CD:…` (`keytool -list -v` prints them).
+ */
+data class AndroidAppConfig(val certFingerprints: List<String>, val packageName: String = DEFAULT_PACKAGE) {
+    init {
+        require(certFingerprints.isNotEmpty()) { "ANDROID_APP_CERT_SHA256 needs at least one fingerprint" }
+        certFingerprints.forEach { fingerprint ->
+            require(FINGERPRINT.matches(fingerprint)) {
+                "ANDROID_APP_CERT_SHA256 must be SHA-256 fingerprints like AB:CD:…, 32 pairs each: $fingerprint"
+            }
+        }
+    }
+
+    companion object {
+        const val DEFAULT_PACKAGE = "org.erbeenjoyers.drinkwater"
+        private val FINGERPRINT = Regex("^[0-9A-F]{2}(:[0-9A-F]{2}){31}$")
+
+        /** From `ANDROID_APP_CERT_SHA256` (comma-separated, any letter case) and `ANDROID_APP_PACKAGE`; null when unset. */
+        fun fromEnvironment(): AndroidAppConfig? {
+            val fingerprints = System.getenv("ANDROID_APP_CERT_SHA256").orEmpty()
+                .split(',').map { it.trim().uppercase() }.filter { it.isNotEmpty() }
+            if (fingerprints.isEmpty()) return null
+            return AndroidAppConfig(fingerprints, System.getenv("ANDROID_APP_PACKAGE")?.takeIf { it.isNotBlank() } ?: DEFAULT_PACKAGE)
+        }
+    }
+}

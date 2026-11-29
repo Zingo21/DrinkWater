@@ -37,7 +37,8 @@ off without the subject), `TRUSTED_CLIENT_IP_HEADER` (rate limiting behind a pro
 `WEB_APP_DIR` (defaults to the web build in this checkout,
 if any), `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT` and `ADMIN_HOST` (admin panel, off unless the first is set) and
 `DRINKWATER_VERSION` (what `GET /version` reports and the apps show via `versionText`; the image gets it as a build
-argument from CI, the release version or `main (<short sha>)`, default `dev`).
+argument from CI, the release version or `main (<short sha>)`, default `dev`), and `ANDROID_APP_CERT_SHA256` /
+`ANDROID_APP_PACKAGE` (`/.well-known/assetlinks.json`, which lets the Android app open invite links; 404 without them).
 The app picks up `composeApp/google-services.json` only if
 the file exists.
 
@@ -93,9 +94,13 @@ it stores nothing about sent reminders, it checks whether one fell between the p
   (`WebPushSubscription.parse`), or the server could be made to post anywhere. Nudge rate limiting, and the cooldown on friend request notifications (so a stranger can't send, cancel and resend to flood someone), is in memory in `FriendService` (`PairCooldown`).
 - **Invites:** `Users.inviteCode` (128 random bits, base64url, made on first `GET /me/invite`, replaced by
   `/me/invite/reset`); `FriendService.acceptInvite` makes the two friends with no request, accepting one that is pending
-  either way, and notifies the inviter (`Notification.InviteAccepted`). The link is `https://<server>/#invite=<code>`
-  (`inviteLink`): the fragment never reaches the server, the web app's `main.kt` reads it, removes it from the address
-  bar and `AppViewModel` accepts it once someone is logged in. The invite dialog draws the QR code with qrose.
+  either way, and notifies the inviter (`Notification.InviteAccepted`). The link is `https://<server>/invite#<code>`
+  (`inviteLink`, `INVITE_PATH`): the fragment never reaches the server, which answers `/invite` with the web app.
+  `inviteCodeFromLink` reads it (and the older `/#invite=<code>`) in the web app's `main.kt`, which removes it from the
+  address bar, and in `MainActivity`, which Android opens for links to the release server's `/invite` (App Links:
+  `autoVerify` intent filter with the host from `drinkwater.releaseServerUrl`, `singleTask` + `onNewIntent` for a
+  running app, verified against `assetlinks.json`). `App` hands it to `AppViewModel.openInvite`, which accepts it once
+  someone is logged in. The invite dialog draws the QR code with qrose.
 - **Time zones:** stats, streaks and the leaderboard are computed per request in the caller's IANA zone (`tz`
   parameter / `timeZone` field, default UTC), see `services/Stats.kt`.
 - **Web app:** `routes/WebAppRoutes.kt` serves the built web app at `/` (the API routes are more specific and win).
@@ -124,7 +129,8 @@ Code catches `Exception` for expected failures; the shared client turns transpor
 failed fetch is a `kotlin.Error`) into `ServerUnreachable`, so those are caught too.
 Platform pieces are injected as interfaces from `MainActivity` / `MainViewController`: `PushRegistration`,
 `ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (Keystore-encrypted prefs on Android, Keychain on
-iOS) used by `SessionStore`, `ReminderStore` and `ServerUrlStore`.
+iOS) used by `SessionStore`, `ReminderStore`, `ServerUrlStore`, `ThemeStore` and `CustomAmountStore` (the drink
+screen's last amount option, which the user types in).
 
 **Theme.** `Theme.kt`: `DrinkWaterTheme` picks the app's light or dark palette from the `ThemeChoice` in `ThemeStore`
 (device setting by default, `isSystemInDarkTheme`), chosen under Appearance in the account menu. Water blue is the one
@@ -165,7 +171,15 @@ included. Plain HTTP is only allowed in debug (`src/androidDebug/AndroidManifest
 
 ## Conventions
 
-- UI text and code comments are in English. KDoc explains why, not what; match the existing density.
+- Code comments are in English. KDoc explains why, not what; match the existing density.
+- UI text is never written inline: it is in `composeResources/values/strings.xml` (English) and
+  `values-sv/strings.xml` (Swedish), always both, read with `stringResource` / `pluralStringResource` in composables
+  and `getString` in `AppViewModel`. `appLanguage()` is the app's `Language` (shared `api/Language.kt`) for text made in
+  code: `Notification.describe(language)`, `drinkName` (the server's "Vatten" is "water" in English), weekday and month
+  names in `TimeFormat.kt`. `DrinkWaterApi(language = …)` sends it as `Accept-Language`, so the server's messages
+  match: give each `ApiException` the apps can show a `swedish` text. Devices register their language too, and pushes
+  (`NotificationService`, `reminderMessage`) are written in it. Android's own reminder notification uses
+  `res/values{,-sv}/strings.xml`, and `index.html` has its own Swedish for the pages it shows itself.
 - Library versions live in `gradle/libs.versions.toml`; reference them as `libs.*`.
 - `drinkwater.db`, `local.properties`, `Local.xcconfig`, `composeApp/google-services.json` and `*service-account*.json` (the FCM server key) are
   gitignored; keep it that way.

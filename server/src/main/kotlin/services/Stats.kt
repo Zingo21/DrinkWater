@@ -22,7 +22,7 @@ fun parseTimeZone(id: String?): ZoneId {
     return try {
         ZoneId.of(id)
     } catch (e: DateTimeException) {
-        throw ApiException(HttpStatusCode.BadRequest, "Unknown time zone")
+        throw ApiException(HttpStatusCode.BadRequest, "Unknown time zone", swedish = "Okänd tidszon")
     }
 }
 

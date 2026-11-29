@@ -29,6 +29,7 @@ class UserService(private val db: Db) {
             throw ApiException(
                 HttpStatusCode.BadRequest,
                 "Username must be 3-30 characters: letters, digits, '_' or '.'",
+                swedish = "Användarnamnet måste vara 3–30 tecken: bokstäver, siffror, '_' eller '.'",
             )
         }
         validatePassword(password)
@@ -36,7 +37,7 @@ class UserService(private val db: Db) {
 
         return db.query {
             if (!Users.selectAll().where { Users.username eq normalized }.empty()) {
-                throw ApiException(HttpStatusCode.Conflict, "Username is already taken")
+                throw ApiException(HttpStatusCode.Conflict, "Username is already taken", swedish = "Användarnamnet är upptaget")
             }
             val id = Users.insert {
                 it[Users.username] = normalized
@@ -53,7 +54,7 @@ class UserService(private val db: Db) {
             Users.selectAll().where { Users.username eq normalize(username) }.singleOrNull()
         }
         if (row == null || !PasswordHasher.verify(password, row[Users.passwordHash])) {
-            throw ApiException(HttpStatusCode.Unauthorized, "Wrong username or password")
+            throw ApiException(HttpStatusCode.Unauthorized, "Wrong username or password", swedish = "Fel användarnamn eller lösenord")
         }
         return row.toUserDto()
     }
@@ -71,6 +72,7 @@ class UserService(private val db: Db) {
             throw ApiException(
                 HttpStatusCode.BadRequest,
                 "Daily goal must be between $MIN_DAILY_GOAL_ML and $MAX_DAILY_GOAL_ML ml",
+                swedish = "Dagsmålet måste vara mellan $MIN_DAILY_GOAL_ML och $MAX_DAILY_GOAL_ML ml",
             )
         }
         db.query {
@@ -131,9 +133,9 @@ class UserService(private val db: Db) {
      */
     private suspend fun checkPassword(userId: Int, password: String) {
         val hash = db.query { Users.selectAll().where { Users.id eq userId }.singleOrNull()?.get(Users.passwordHash) }
-            ?: throw ApiException(HttpStatusCode.NotFound, "User not found")
+            ?: throw ApiException(HttpStatusCode.NotFound, "User not found", swedish = "Användaren finns inte")
         if (!PasswordHasher.verify(password, hash)) {
-            throw ApiException(HttpStatusCode.Forbidden, "Wrong password")
+            throw ApiException(HttpStatusCode.Forbidden, "Wrong password", swedish = "Fel lösenord")
         }
     }
 
@@ -150,7 +152,7 @@ class UserService(private val db: Db) {
     private fun validatePassword(password: String) {
         // bcrypt only uses the first 72 bytes of the password.
         if (password.length < 8 || password.toByteArray().size > 72) {
-            throw ApiException(HttpStatusCode.BadRequest, "Password must be between 8 and 72 characters")
+            throw ApiException(HttpStatusCode.BadRequest, "Password must be between 8 and 72 characters", swedish = "Lösenordet måste vara mellan 8 och 72 tecken")
         }
     }
 

@@ -52,9 +52,9 @@ class FriendService(
      */
     suspend fun sendRequest(fromUserId: Int, username: String): FriendRequestCreateResponse {
         val target = users.findByUsername(username)
-            ?: throw ApiException(HttpStatusCode.NotFound, "User not found")
+            ?: throw ApiException(HttpStatusCode.NotFound, "User not found", swedish = "Användaren finns inte")
         if (target.id == fromUserId) {
-            throw ApiException(HttpStatusCode.BadRequest, "You can't add yourself as a friend")
+            throw ApiException(HttpStatusCode.BadRequest, "You can't add yourself as a friend", swedish = "Du kan inte lägga till dig själv som vän")
         }
 
         val response = db.query {
@@ -70,9 +70,9 @@ class FriendService(
                     FriendRequestCreateResponse(FriendRequestResult.SENT, requestDto(id))
                 }
                 existing[Friendships.status] == FriendshipStatus.ACCEPTED ->
-                    throw ApiException(HttpStatusCode.Conflict, "You are already friends")
+                    throw ApiException(HttpStatusCode.Conflict, "You are already friends", swedish = "Ni är redan vänner")
                 existing[Friendships.requesterId] == fromUserId ->
-                    throw ApiException(HttpStatusCode.Conflict, "Friend request already sent")
+                    throw ApiException(HttpStatusCode.Conflict, "Friend request already sent", swedish = "Vänförfrågan är redan skickad")
                 else -> {
                     val id = existing[Friendships.id]
                     Friendships.update({ Friendships.id eq id }) { it[status] = FriendshipStatus.ACCEPTED }
@@ -117,9 +117,9 @@ class FriendService(
             null
         }
         if (inviter == null) {
-            throw ApiException(HttpStatusCode.NotFound, "This invite link doesn't work any more. Ask for a new one.")
+            throw ApiException(HttpStatusCode.NotFound, "This invite link doesn't work any more. Ask for a new one.", swedish = "Den här inbjudningslänken fungerar inte längre. Be om en ny.")
         }
-        if (inviter.id == userId) throw ApiException(HttpStatusCode.BadRequest, "That's your own invite link. Send it to a friend.")
+        if (inviter.id == userId) throw ApiException(HttpStatusCode.BadRequest, "That's your own invite link. Send it to a friend.", swedish = "Det är din egen inbjudningslänk. Skicka den till en vän.")
 
         val becameFriends = db.query {
             val existing = Friendships.selectAll().where { between(userId, inviter.id) }.singleOrNull()
@@ -150,7 +150,7 @@ class FriendService(
         val request = db.query {
             val row = pendingRequest(requestId)
             if (row == null || row[Friendships.addresseeId] != userId) {
-                throw ApiException(HttpStatusCode.NotFound, "Friend request not found")
+                throw ApiException(HttpStatusCode.NotFound, "Friend request not found", swedish = "Vänförfrågan finns inte")
             }
             Friendships.update({ Friendships.id eq requestId }) { it[status] = FriendshipStatus.ACCEPTED }
             requestDto(requestId)
@@ -164,7 +164,7 @@ class FriendService(
         db.query {
             val row = pendingRequest(requestId)
             if (row == null || (row[Friendships.addresseeId] != userId && row[Friendships.requesterId] != userId)) {
-                throw ApiException(HttpStatusCode.NotFound, "Friend request not found")
+                throw ApiException(HttpStatusCode.NotFound, "Friend request not found", swedish = "Vänförfrågan finns inte")
             }
             Friendships.deleteWhere { id eq requestId }
         }
@@ -198,7 +198,7 @@ class FriendService(
                 (status eq FriendshipStatus.ACCEPTED) and between(userId, friendId)
             }
         }
-        if (deleted == 0) throw ApiException(HttpStatusCode.NotFound, "Friend not found")
+        if (deleted == 0) throw ApiException(HttpStatusCode.NotFound, "Friend not found", swedish = "Vännen finns inte")
     }
 
     /**
@@ -212,10 +212,10 @@ class FriendService(
                 .empty()
         }
         val user = users.findById(userId)
-        if (!areFriends || user == null) throw ApiException(HttpStatusCode.NotFound, "Friend not found")
+        if (!areFriends || user == null) throw ApiException(HttpStatusCode.NotFound, "Friend not found", swedish = "Vännen finns inte")
 
         if (!nudges.tryStart(userId to friendId)) {
-            throw ApiException(HttpStatusCode.TooManyRequests, "You nudged them just now. Give them a few minutes.")
+            throw ApiException(HttpStatusCode.TooManyRequests, "You nudged them just now. Give them a few minutes.", swedish = "Du puffade nyss. Vänta några minuter.")
         }
         notifications.send(friendId, Notification.Nudge(user))
     }

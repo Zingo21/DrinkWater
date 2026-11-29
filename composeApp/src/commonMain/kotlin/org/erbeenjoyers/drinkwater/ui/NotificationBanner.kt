@@ -12,8 +12,10 @@ import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import org.erbeenjoyers.drinkwater.shallow
+import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.NotificationPrompt
+import org.erbeenjoyers.drinkwater.shallow
+import org.jetbrains.compose.resources.stringResource
 
 /** Invites the user to turn on notifications, or on an iPhone tells them how to make that possible. */
 @Composable
@@ -26,19 +28,13 @@ fun NotificationBanner(state: NotificationPrompt.State, onTurnOn: () -> Unit, on
     ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
             Text(
-                when (state) {
-                    NotificationPrompt.State.ASK ->
-                        "Get a notification when a friend drinks or nudges you, even when DrinkWater is closed."
-                    else ->
-                        "To get notifications on iPhone, add DrinkWater to your Home Screen: tap Share, then " +
-                            "Add to Home Screen, and open it from there."
-                },
+                stringResource(if (state == NotificationPrompt.State.ASK) Res.string.banner_ask else Res.string.banner_iphone),
                 style = MaterialTheme.typography.body2,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Not now") }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.not_now)) }
                 if (state == NotificationPrompt.State.ASK) {
-                    TextButton(onClick = onTurnOn) { Text("Turn on") }
+                    TextButton(onClick = onTurnOn) { Text(stringResource(Res.string.turn_on)) }
                 }
             }
         }

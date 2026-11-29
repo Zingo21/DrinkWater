@@ -20,9 +20,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.AccountState
+import org.jetbrains.compose.resources.stringResource
 
-private const val MIN_PASSWORD_LENGTH = 8
+/** What the server requires, see UserService; shown under every new password field. */
+const val MIN_PASSWORD_LENGTH = 8
 
 @Composable
 fun ChangePasswordDialog(
@@ -39,22 +42,22 @@ fun ChangePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Change password") },
+        title = { Text(stringResource(Res.string.change_password)) },
         text = {
             Column {
                 Text(
-                    "Your other phones and tablets will be logged out.",
+                    stringResource(Res.string.change_password_text),
                     style = MaterialTheme.typography.body2,
                 )
                 Spacer(Modifier.height(12.dp))
-                PasswordField("Current password", current, { current = it }, enabled = !state.busy)
+                PasswordField(stringResource(Res.string.current_password), current, { current = it }, enabled = !state.busy)
                 Spacer(Modifier.height(8.dp))
-                PasswordField("New password", new, { new = it }, enabled = !state.busy)
-                Text("At least $MIN_PASSWORD_LENGTH characters", style = MaterialTheme.typography.caption)
+                PasswordField(stringResource(Res.string.new_password), new, { new = it }, enabled = !state.busy)
+                Text(stringResource(Res.string.password_hint, MIN_PASSWORD_LENGTH), style = MaterialTheme.typography.caption)
                 Spacer(Modifier.height(8.dp))
-                PasswordField("Repeat new password", repeated, { repeated = it }, enabled = !state.busy, isError = mismatch)
+                PasswordField(stringResource(Res.string.repeat_password), repeated, { repeated = it }, enabled = !state.busy, isError = mismatch)
                 if (mismatch) {
-                    Text("The passwords don't match", color = MaterialTheme.colors.error, style = MaterialTheme.typography.caption)
+                    Text(stringResource(Res.string.passwords_mismatch), color = MaterialTheme.colors.error, style = MaterialTheme.typography.caption)
                 }
                 state.error?.let {
                     Spacer(Modifier.height(8.dp))
@@ -64,11 +67,11 @@ fun ChangePasswordDialog(
         },
         confirmButton = {
             TextButton(onClick = { onChange(current, new) }, enabled = canSave) {
-                Text(if (state.busy) "Saving…" else "Save")
+                Text(stringResource(if (state.busy) Res.string.saving else Res.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.busy) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !state.busy) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }
@@ -79,15 +82,15 @@ fun DeleteAccountDialog(state: AccountState, onDelete: (password: String) -> Uni
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete account?") },
+        title = { Text(stringResource(Res.string.delete_account_title)) },
         text = {
             Column {
                 Text(
-                    "This deletes your account, your drink history and your friendships. It can't be undone.",
+                    stringResource(Res.string.delete_account_text),
                     style = MaterialTheme.typography.body2,
                 )
                 Spacer(Modifier.height(12.dp))
-                PasswordField("Password", password, { password = it }, enabled = !state.busy)
+                PasswordField(stringResource(Res.string.password), password, { password = it }, enabled = !state.busy)
                 state.error?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(it, color = MaterialTheme.colors.error)
@@ -96,11 +99,11 @@ fun DeleteAccountDialog(state: AccountState, onDelete: (password: String) -> Uni
         },
         confirmButton = {
             TextButton(onClick = { onDelete(password) }, enabled = !state.busy && password.isNotEmpty()) {
-                Text(if (state.busy) "Deleting…" else "Delete account", color = MaterialTheme.colors.error)
+                Text(stringResource(if (state.busy) Res.string.deleting else Res.string.delete_account), color = MaterialTheme.colors.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.busy) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !state.busy) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }
@@ -109,12 +112,11 @@ fun DeleteAccountDialog(state: AccountState, onDelete: (password: String) -> Uni
 fun LogOutOthersDialog(state: AccountState, onLogOut: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Log out other devices?") },
+        title = { Text(stringResource(Res.string.log_out_others_title)) },
         text = {
             Column {
                 Text(
-                    "Every phone and browser you are logged in on, except this one, has to log in again and stops " +
-                        "getting your notifications. Your password stays the same.",
+                    stringResource(Res.string.log_out_others_text),
                     style = MaterialTheme.typography.body2,
                 )
                 state.error?.let {
@@ -125,11 +127,11 @@ fun LogOutOthersDialog(state: AccountState, onLogOut: () -> Unit, onDismiss: () 
         },
         confirmButton = {
             TextButton(onClick = onLogOut, enabled = !state.busy) {
-                Text(if (state.busy) "Logging out…" else "Log out others")
+                Text(stringResource(if (state.busy) Res.string.logging_out else Res.string.log_out_others))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.busy) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !state.busy) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }

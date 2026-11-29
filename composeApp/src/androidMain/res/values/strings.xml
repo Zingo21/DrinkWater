@@ -1,3 +1,7 @@
 <resources>
-    <string name="app_name">Drink Water</string>
+    <string name="app_name" translatable="false">Drink Water</string>
+    <!-- The Android app's own reminders (AndroidReminders.kt); the server writes the web app's, see ReminderService. -->
+    <string name="reminder_channel">Drink reminders</string>
+    <string name="reminder_title">Time for some water</string>
+    <string name="reminder_text">It\'s been a while since you logged a drink.</string>
 </resources>

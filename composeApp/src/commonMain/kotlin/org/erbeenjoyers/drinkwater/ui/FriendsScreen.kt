@@ -1,21 +1,8 @@
 package org.erbeenjoyers.drinkwater.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
-import androidx.compose.material.TextFieldDefaults
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
-import org.erbeenjoyers.drinkwater.muted
-import org.erbeenjoyers.drinkwater.shallow
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,15 +14,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
+import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.CircularProgressIndicator
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
+import androidx.compose.material.TextFieldDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,15 +40,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.FriendsState
 import org.erbeenjoyers.drinkwater.InviteState
 import org.erbeenjoyers.drinkwater.api.FriendRequestDto
 import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
 import org.erbeenjoyers.drinkwater.api.UserDto
+import org.erbeenjoyers.drinkwater.muted
+import org.erbeenjoyers.drinkwater.shallow
+import org.jetbrains.compose.resources.stringResource
 
 /** @param userId the logged-in user, who is on the leaderboard among their friends. */
 @Composable
@@ -82,7 +84,7 @@ fun FriendsScreen(
             } else {
                 Text(state.loadError, color = MaterialTheme.colors.error)
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text("Try again") }
+                Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text(stringResource(Res.string.try_again)) }
             }
         }
         return
@@ -104,20 +106,20 @@ fun FriendsScreen(
         item(key = "add") { AddFriendRow(enabled = !state.working, onAddFriend) }
 
         if (state.incoming.isNotEmpty()) {
-            item(key = "incoming-header") { SectionTitle("Requests to you") }
+            item(key = "incoming-header") { SectionTitle(stringResource(Res.string.requests_to_you)) }
             item(key = "incoming") {
                 RowGroup {
                     state.incoming.forEachIndexed { index, request ->
                         if (index > 0) RowDivider()
                         PersonRow(request.from.username) {
-                            TextButton(onClick = { onDeleteRequest(request) }, enabled = !state.working) { Text("Decline") }
+                            TextButton(onClick = { onDeleteRequest(request) }, enabled = !state.working) { Text(stringResource(Res.string.decline)) }
                             Spacer(Modifier.width(4.dp))
                             Button(
                                 onClick = { onAccept(request) },
                                 enabled = !state.working,
                                 elevation = flat(),
                                 colors = waterButton(),
-                            ) { Text("Accept") }
+                            ) { Text(stringResource(Res.string.accept)) }
                         }
                     }
                 }
@@ -125,20 +127,20 @@ fun FriendsScreen(
         }
 
         if (state.outgoing.isNotEmpty()) {
-            item(key = "outgoing-header") { SectionTitle("Sent requests") }
+            item(key = "outgoing-header") { SectionTitle(stringResource(Res.string.sent_requests)) }
             item(key = "outgoing") {
                 RowGroup {
                     state.outgoing.forEachIndexed { index, request ->
                         if (index > 0) RowDivider()
                         PersonRow(request.to.username) {
-                            TextButton(onClick = { onDeleteRequest(request) }, enabled = !state.working) { Text("Cancel") }
+                            TextButton(onClick = { onDeleteRequest(request) }, enabled = !state.working) { Text(stringResource(Res.string.cancel)) }
                         }
                     }
                 }
             }
         }
 
-        item(key = "leaderboard-header") { SectionTitle("Today's leaderboard") }
+        item(key = "leaderboard-header") { SectionTitle(stringResource(Res.string.leaderboard)) }
         item(key = "leaderboard") {
             RowGroup {
                 state.leaderboard.forEachIndexed { index, entry ->
@@ -152,7 +154,7 @@ fun FriendsScreen(
                                 shape = CircleShape,
                                 colors = ButtonDefaults.textButtonColors(backgroundColor = MaterialTheme.colors.shallow),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                            ) { Text("Nudge") }
+                            ) { Text(stringResource(Res.string.nudge)) }
                             FriendMenu(friend.username, enabled = !state.working, onRemove = { friendToRemove = friend })
                         }
                     }
@@ -162,7 +164,7 @@ fun FriendsScreen(
         if (state.leaderboard.none { it.user.id != userId }) {
             item(key = "no-friends") {
                 Text(
-                    "No friends yet. Invite someone or add them by username to see when they drink and nudge each other.",
+                    stringResource(Res.string.no_friends),
                     style = MaterialTheme.typography.body2,
                     color = MaterialTheme.colors.muted,
                     modifier = Modifier.padding(top = 12.dp, start = 4.dp, end = 4.dp),
@@ -174,16 +176,16 @@ fun FriendsScreen(
     friendToRemove?.let { friend ->
         AlertDialog(
             onDismissRequest = { friendToRemove = null },
-            title = { Text("Remove ${friend.username}?") },
-            text = { Text("You'll stop seeing each other's drinks. You can send a new friend request later.") },
+            title = { Text(stringResource(Res.string.remove_friend_title, friend.username)) },
+            text = { Text(stringResource(Res.string.remove_friend_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     friendToRemove = null
                     onRemoveFriend(friend)
-                }) { Text("Remove") }
+                }) { Text(stringResource(Res.string.remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { friendToRemove = null }) { Text("Keep") }
+                TextButton(onClick = { friendToRemove = null }) { Text(stringResource(Res.string.keep)) }
             },
         )
     }
@@ -199,14 +201,14 @@ private fun InviteCard(onInvite: () -> Unit) {
             .background(MaterialTheme.colors.shallow)
             .padding(20.dp),
     ) {
-        Text("Invite friends", style = MaterialTheme.typography.h5)
+        Text(stringResource(Res.string.invite_friends), style = MaterialTheme.typography.h5)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Send them a link or let them scan a QR code. Whoever opens it becomes your friend right away.",
+            stringResource(Res.string.invite_card_text),
             style = MaterialTheme.typography.body2,
         )
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onInvite, elevation = flat(), colors = waterButton()) { Text("Show link and QR code") }
+        Button(onClick = onInvite, elevation = flat(), colors = waterButton()) { Text(stringResource(Res.string.show_invite)) }
     }
 }
 
@@ -222,7 +224,7 @@ private fun AddFriendRow(enabled: Boolean, onAddFriend: (username: String, onSen
         OutlinedTextField(
             value = username,
             onValueChange = { username = it },
-            label = { Text("Or add a friend by username") },
+            label = { Text(stringResource(Res.string.add_by_username)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
@@ -241,7 +243,7 @@ private fun AddFriendRow(enabled: Boolean, onAddFriend: (username: String, onSen
             colors = waterButton(),
             modifier = Modifier.padding(top = 8.dp).height(56.dp),
         ) {
-            Text("Add")
+            Text(stringResource(Res.string.add))
         }
     }
 }
@@ -252,13 +254,13 @@ private fun FriendMenu(username: String, enabled: Boolean, onRemove: () -> Unit)
     Box {
         var open by remember { mutableStateOf(false) }
         IconButton(onClick = { open = true }, enabled = enabled) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "More for $username", tint = MaterialTheme.colors.muted)
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.more_for, username), tint = MaterialTheme.colors.muted)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(onClick = {
                 open = false
                 onRemove()
-            }) { Text("Remove $username", color = MaterialTheme.colors.error) }
+            }) { Text(stringResource(Res.string.remove_name, username), color = MaterialTheme.colors.error) }
         }
     }
 }
@@ -284,7 +286,7 @@ private fun LeaderboardRow(rank: Int, entry: LeaderboardEntryDto, isYou: Boolean
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (isYou) "${entry.user.username} (you)" else entry.user.username,
+                    if (isYou) stringResource(Res.string.name_you, entry.user.username) else entry.user.username,
                     style = MaterialTheme.typography.subtitle1,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -293,7 +295,7 @@ private fun LeaderboardRow(rank: Int, entry: LeaderboardEntryDto, isYou: Boolean
                 StreakMark(entry.streakDays, Modifier.padding(start = 8.dp))
             }
             Text(
-                "${entry.todayMl} of ${entry.goalMl} ml",
+                stringResource(Res.string.amount_of_goal, entry.todayMl, entry.goalMl),
                 style = MaterialTheme.typography.caption,
                 color = colors.muted,
                 maxLines = 1,

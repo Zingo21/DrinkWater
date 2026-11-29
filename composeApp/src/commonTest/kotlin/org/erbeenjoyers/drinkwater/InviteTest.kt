@@ -6,17 +6,27 @@ import kotlin.test.assertNull
 
 class InviteTest {
     @Test
-    fun `an invite link carries the code in the fragment`() {
-        assertEquals("https://drinkwater.example.com/#invite=abc", inviteLink("https://drinkwater.example.com", "abc"))
-        assertEquals("https://drinkwater.example.com/#invite=abc", inviteLink("https://drinkwater.example.com/", "abc"))
+    fun `an invite link carries the code in the fragment of the invite path`() {
+        assertEquals("https://drinkwater.example.com/invite#abc", inviteLink("https://drinkwater.example.com", "abc"))
+        assertEquals("https://drinkwater.example.com/invite#abc", inviteLink("https://drinkwater.example.com/", "abc"))
     }
 
     @Test
-    fun `the web app finds the code in its fragment`() {
-        assertEquals("abc", inviteCodeFromFragment("#invite=abc"))
-        assertEquals("abc", inviteCodeFromFragment("invite=abc"))
-        assertNull(inviteCodeFromFragment(""))
-        assertNull(inviteCodeFromFragment("#invite="))
-        assertNull(inviteCodeFromFragment("#something-else"))
+    fun `the apps find the code in the link they were opened with`() {
+        assertEquals("abc", inviteCodeFromLink("/invite", "#abc"))
+        assertEquals("abc", inviteCodeFromLink("/invite", "abc"))
+        assertEquals("abc", inviteCodeFromLink("/invite/", "abc"))
+        assertNull(inviteCodeFromLink("/invite", ""))
+        assertNull(inviteCodeFromLink("/invite", null))
+        assertNull(inviteCodeFromLink("/", ""))
+        assertNull(inviteCodeFromLink("/", "#something-else"))
+        assertNull(inviteCodeFromLink("/stats", "#abc"))
+    }
+
+    @Test
+    fun `links shared before the invite path still work`() {
+        assertEquals("abc", inviteCodeFromLink("/", "#invite=abc"))
+        assertEquals("abc", inviteCodeFromLink("/", "invite=abc"))
+        assertNull(inviteCodeFromLink("/", "#invite="))
     }
 }
