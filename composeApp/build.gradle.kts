@@ -1,5 +1,3 @@
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.net.URI
@@ -20,7 +18,6 @@ if (file("google-services.json").exists()) {
 
 kotlin {
     androidTarget {
-        @OptIn(ExperimentalKotlinGradlePluginApi::class)
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
@@ -178,7 +175,8 @@ dependencies {
 }
 
 // A release build that starts on no server is no use to the friends it is given to, so stop before building one.
-val checkReleaseServerUrl by tasks.registering {
+val checkReleaseServerUrl = tasks.register("checkReleaseServerUrl") {
+    description = "Fails release builds without an https:// drinkwater.releaseServerUrl."
     val url = releaseServerUrl
     doLast {
         if (!Regex("^https://[a-z0-9.\\-\\[\\]:]+$", RegexOption.IGNORE_CASE).matches(url)) {
@@ -193,7 +191,8 @@ val checkReleaseServerUrl by tasks.registering {
 
 // A signed APK is one meant for phones, and without a version it would be versionCode 1, which phones refuse to
 // install over anything newer. Unsigned release builds, as in CI's build job, don't need one.
-val checkReleaseVersion by tasks.registering {
+val checkReleaseVersion = tasks.register("checkReleaseVersion") {
+    description = "Fails signed release builds without a version."
     val signed = releaseKeystore != null
     val version = appVersion
     doLast {
