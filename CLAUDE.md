@@ -139,8 +139,9 @@ went wrong" instead of letting it reach the platform's last resort, which on the
 Code catches `Exception` for expected failures; the shared client turns transport failures that aren't one (a browser's
 failed fetch is a `kotlin.Error`) into `ServerUnreachable`, so those are caught too.
 Platform pieces are injected as interfaces from `MainActivity` / `MainViewController`: `PushRegistration`,
-`ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (Keystore-encrypted prefs on Android, Keychain on
-iOS) used by `SessionStore`, `ReminderStore`, `ServerUrlStore`, `ThemeStore` and `CustomAmountStore` (the drink
+`ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (on Android `EncryptedSettings` over plain
+SharedPreferences, each value AES-GCM-encrypted with a Keystore key, see `androidApp/.../SecureSettings.kt`, which moves
+settings over from the deprecated EncryptedSharedPreferences once; Keychain on iOS) used by `SessionStore`, `ReminderStore`, `ServerUrlStore`, `ThemeStore` and `CustomAmountStore` (the drink
 screen's last amount option, which the user types in).
 
 **Theme.** `Theme.kt`: `DrinkWaterTheme` picks the app's light or dark palette from the `ThemeChoice` in `ThemeStore`
