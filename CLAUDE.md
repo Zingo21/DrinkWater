@@ -161,6 +161,9 @@ filled buttons. Use theme colours, not fixed ones (the QR code's white box and t
 `MainActivity` sets the system bar icons from the theme the app uses (`onDarkTheme`), since the app draws behind them.
 
 **Web target.** `wasmJsMain/main.kt` uses localStorage for `Settings` and the page's own origin as the server.
+Compose doesn't know a browser's safe area (an iPhone's home indicator under a web app on the home screen), so
+`main.kt` reads `env(safe-area-inset-*)` from an invisible element and passes it to `App` as `safeArea`, which adds it
+to `WindowInsets.safeDrawing`; the bottom edge goes to the bottom navigation, whose background reaches under it.
 `WebPush.kt` is both its `PushRegistration` and its `NotificationPrompt` (the "Turn on" banner in `MainScreen`;
 browsers only ask for permission from a click), and `resources/sw.js` shows the pushes. Browsers can't schedule a
 notification, so the web app's reminders come from the server: `WebPush.remindersFromServer` makes `AppViewModel`

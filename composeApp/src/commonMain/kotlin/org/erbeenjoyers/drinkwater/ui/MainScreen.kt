@@ -1,10 +1,13 @@
 package org.erbeenjoyers.drinkwater.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.Badge
 import androidx.compose.material.BadgedBox
 import androidx.compose.material.BottomNavigation
@@ -60,6 +63,7 @@ private enum class Tab(val label: StringResource, val icon: ImageVector) {
  * Everything a logged-in [user] sees: the tabs and the bars around them.
  *
  * @param onRemindersEnabled called when the user turns their drink reminders on.
+ * @param bottomInsets the screen's bottom edge, which the bottom navigation keeps its tabs above.
  */
 @Composable
 fun MainScreen(
@@ -69,6 +73,7 @@ fun MainScreen(
     onRemindersEnabled: () -> Unit,
     notificationPrompt: NotificationPrompt? = null,
     version: String? = null,
+    bottomInsets: WindowInsets = WindowInsets(0),
     inviteLink: (code: String) -> String = { it },
     shareLink: ((String) -> Unit)? = null,
     theme: ThemeChoice = ThemeChoice.System,
@@ -118,7 +123,9 @@ fun MainScreen(
         },
         topBar = {
             // The page's own colour rather than a coloured bar: the water on each screen is what should stand out.
+            // With some room above it: the heading is big, and right under the status bar it looks squeezed against it.
             TopAppBar(
+                modifier = Modifier.padding(top = 8.dp),
                 title = { Text(stringResource(Res.string.greeting, user.username), style = MaterialTheme.typography.h4) },
                 backgroundColor = MaterialTheme.colors.background,
                 contentColor = MaterialTheme.colors.onBackground,
@@ -168,9 +175,10 @@ fun MainScreen(
             )
         },
         bottomBar = {
-            Column {
+            // Its background reaches the bottom of the screen, under a home indicator or gesture bar, its tabs above it.
+            Column(Modifier.background(MaterialTheme.colors.surface)) {
                 Divider(color = MaterialTheme.colors.shallow)
-                BottomNavigation(backgroundColor = MaterialTheme.colors.surface, elevation = 0.dp) {
+                BottomNavigation(Modifier.windowInsetsPadding(bottomInsets), backgroundColor = MaterialTheme.colors.surface, elevation = 0.dp) {
                     Tab.entries.forEach { item ->
                         val requests = if (item == Tab.Friends) viewModel.friends.incoming.size else 0
                         BottomNavigationItem(

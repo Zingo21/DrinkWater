@@ -2,11 +2,13 @@
 
 package org.erbeenjoyers.drinkwater
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import com.russhwolf.settings.StorageSettings
 import drinkwater.composeapp.generated.resources.Res
@@ -41,6 +43,9 @@ fun main() {
     var invite by mutableStateOf(inviteCodeFromLink(window.location.pathname, window.location.hash))
     // Out of the address bar once read, so a reload or a bookmark doesn't carry the invite around.
     if (invite != null) window.history.replaceState(null, "", "/")
+    var safeArea by mutableStateOf(SafeArea.read())
+    // Turning the phone moves the edges, e.g. the notch to a side.
+    window.addEventListener("resize") { SafeArea.read().let { if (it != safeArea) safeArea = it } }
     ComposeViewport(document.body!!) {
         // Fonts from compose resources load asynchronously in a browser, so without this the app would draw first in
         // the fallback font and then jump to Fredoka and Figtree. Until both are here the page shows its background
@@ -56,6 +61,7 @@ fun main() {
             invite = invite,
             onInviteTaken = { invite = null },
             shareLink = if (canShareLinks()) ::shareLink else null,
+            safeArea = safeArea.insets,
         )
     }
 }
@@ -65,3 +71,37 @@ private fun canShareLinks(): Boolean = js("typeof navigator.share === 'function'
 
 // Called straight from the click: browsers only open the share sheet in answer to one. Cancelling it rejects.
 private fun shareLink(url: String): Unit = js("navigator.share({ url: url }).catch(function () {})")
+
+/**
+ * The parts of the screen the page draws under (index.html's `viewport-fit=cover`) but should keep clear, such as an
+ * iPhone's home indicator below a web app added to the home screen. Compose doesn't know about them in a browser, so
+ * they are read from CSS: the `env(safe-area-inset-*)` padding of an invisible element, in CSS pixels, which are the
+ * app's dp.
+ */
+private data class SafeArea(val top: Double, val right: Double, val bottom: Double, val left: Double) {
+    val insets get() = WindowInsets(left = left.dp, top = top.dp, right = right.dp, bottom = bottom.dp)
+
+    companion object {
+        // Outside <body>, which the app takes over.
+        private val probe = createSafeAreaProbe()
+
+        fun read() = SafeArea(
+            top = paddingOf(probe, "top"),
+            right = paddingOf(probe, "right"),
+            bottom = paddingOf(probe, "bottom"),
+            left = paddingOf(probe, "left"),
+        )
+    }
+}
+
+private fun createSafeAreaProbe(): JsAny = js(
+    """(() => {
+        const probe = document.createElement("div");
+        probe.style.cssText = "position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; " +
+            "padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+        document.documentElement.appendChild(probe);
+        return probe;
+    })()""",
+)
+
+private fun paddingOf(probe: JsAny, side: String): Double = js("parseFloat(getComputedStyle(probe)['padding-' + side]) || 0")
