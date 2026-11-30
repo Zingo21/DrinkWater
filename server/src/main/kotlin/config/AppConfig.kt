@@ -138,12 +138,22 @@ data class AndroidAppConfig(val certFingerprints: List<String>, val packageName:
         const val DEFAULT_PACKAGE = "org.erbeenjoyers.drinkwater"
         private val FINGERPRINT = Regex("^[0-9A-F]{2}(:[0-9A-F]{2}){31}$")
 
-        /** From `ANDROID_APP_CERT_SHA256` (comma-separated, any letter case) and `ANDROID_APP_PACKAGE`; null when unset. */
-        fun fromEnvironment(): AndroidAppConfig? {
-            val fingerprints = System.getenv("ANDROID_APP_CERT_SHA256").orEmpty()
-                .split(',').map { it.trim().uppercase() }.filter { it.isNotEmpty() }
+        /**
+         * Set by the release image (Dockerfile, release.yml) to the fingerprint of the key that signed that release's
+         * APK, so a host running a release needs no setting of its own. A name of its own, because compose.yaml sets
+         * ANDROID_APP_CERT_SHA256 even when .env doesn't, to an empty value that would hide one baked into the image.
+         */
+        const val BUILT_IN_ENV = "BUILT_IN_ANDROID_APP_CERT_SHA256"
+
+        /**
+         * From `ANDROID_APP_CERT_SHA256` (comma-separated, any letter case), else [BUILT_IN_ENV], and
+         * `ANDROID_APP_PACKAGE`; null when neither names a fingerprint.
+         */
+        fun fromEnvironment(env: (String) -> String? = System::getenv): AndroidAppConfig? {
+            val configured = env("ANDROID_APP_CERT_SHA256").orEmpty().ifBlank { env(BUILT_IN_ENV).orEmpty() }
+            val fingerprints = configured.split(',').map { it.trim().uppercase() }.filter { it.isNotEmpty() }
             if (fingerprints.isEmpty()) return null
-            return AndroidAppConfig(fingerprints, System.getenv("ANDROID_APP_PACKAGE")?.takeIf { it.isNotBlank() } ?: DEFAULT_PACKAGE)
+            return AndroidAppConfig(fingerprints, env("ANDROID_APP_PACKAGE")?.takeIf { it.isNotBlank() } ?: DEFAULT_PACKAGE)
         }
     }
 }

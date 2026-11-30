@@ -44,7 +44,10 @@ off without the subject), `TRUSTED_CLIENT_IP_HEADER` (rate limiting behind a pro
 if any), `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT` and `ADMIN_HOST` (admin panel, off unless the first is set) and
 `DRINKWATER_VERSION` (what `GET /version` reports and the apps show via `versionText`; the image gets it as a build
 argument from CI, the release version or `main (<short sha>)`, default `dev`), and `ANDROID_APP_CERT_SHA256` /
-`ANDROID_APP_PACKAGE` (`/.well-known/assetlinks.json`, which lets the Android app open invite links; 404 without them).
+`ANDROID_APP_PACKAGE` (`/.well-known/assetlinks.json`, which lets the Android app open invite links; 404 without a
+fingerprint). `release.yml` reads the signing key's fingerprint with `keytool` and builds it into the release image as
+`BUILT_IN_ANDROID_APP_CERT_SHA256`, which the server uses when `ANDROID_APP_CERT_SHA256` is empty (compose.yaml always
+passes the latter on, so the image's needs a name of its own).
 The app picks up `androidApp/google-services.json` only if
 the file exists.
 

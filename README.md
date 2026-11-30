@@ -251,21 +251,27 @@ checkout, or `-Pdrinkwater.version=1.2.3`; a signed build without either stops w
 
 An invite link (`https://<server>/invite#<code>`) opens the Android app instead of the browser when Android trusts that
 the server and the app belong together. The app says it handles links to the release server's `/invite`, and the
-server confirms it in `/.well-known/assetlinks.json` with the fingerprint of the key the app is signed with. Print the
-fingerprint with
+server confirms it in `/.well-known/assetlinks.json` with the fingerprint of the key the app is signed with.
+
+A release takes care of that: `release.yml` reads the fingerprint from the signing key in the repository secrets and
+builds it into that release's server image, so a Docker host running `:latest` vouches for the APK from the same
+release with nothing to set. Android checks when the app is installed or updated, so install the APK after the host
+runs the release. Images built from `main` (`:main`) don't carry it, and invite links then open the web app, which
+works just as well.
+
+To use another key, or to run an image without one, set the fingerprint on the host instead; it wins over the built-in
+one. Print it with
 
 ```
 keytool -list -v -keystore /path/to/drinkwater-release.jks -alias drinkwater
 ```
 
-and put its `SHA256:` line in the server's `.env`, then run `update.sh`:
+and put its `SHA256:` line in the server's `.env` (several, comma-separated, for more than one key), then run
+`update.sh`:
 
 ```
 echo "ANDROID_APP_CERT_SHA256=AB:CD:…" >> ~/drinkwater/.env
 ```
-
-Android checks when the app is installed or updated, so reinstall the app once the server has it. Without it, invite
-links open the web app, which works just as well.
 
 ## Push notifications
 
@@ -383,7 +389,8 @@ Run the server with `./gradlew :server:run` (port 8080). Configuration via envir
 * `DRINKWATER_VERSION` – the version `/version` reports and the apps show. The image sets it: `1.2.3` for a release,
   `main (6ce0990)` for a build of `main`. Default `dev`.
 * `ANDROID_APP_CERT_SHA256` – SHA-256 fingerprints (`AB:CD:…`, comma-separated) of the keys the Android app is signed
-  with, so that invite links open the app, see [Invite links that open the app](#invite-links-that-open-the-app).
+  with, so that invite links open the app, see [Invite links that open the app](#invite-links-that-open-the-app). Release
+  images already carry the release key's as `BUILT_IN_ANDROID_APP_CERT_SHA256`, which this replaces.
   `ANDROID_APP_PACKAGE` is its package, default `org.erbeenjoyers.drinkwater`.
 
 Login, registration, password changes and account deletion share a limit of 10 requests a minute per client
@@ -425,7 +432,7 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | GET | `/health` | `OK` when the server is up and can reach its database, otherwise 503. For Docker and uptime monitors |
 | GET | `/version` | The version the server runs, which the apps show under the login form and in the account menu |
 | GET | `/invite` | The web app, for invite links (the code is in the fragment, which the browser keeps to itself) |
-| GET | `/.well-known/assetlinks.json` | Lets the Android app open invite links; 404 unless `ANDROID_APP_CERT_SHA256` is set |
+| GET | `/.well-known/assetlinks.json` | Lets the Android app open invite links; 404 without a fingerprint (release images have one built in, `ANDROID_APP_CERT_SHA256` sets another) |
 
 Run the server tests with `./gradlew :server:test`.
 

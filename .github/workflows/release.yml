@@ -62,6 +62,7 @@ jobs:
         run: ./gradlew :server:test :composeApp:testAndroidHostTest
 
       - name: Build signed APK, server and web app
+        id: build
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -72,6 +73,15 @@ jobs:
         run: |
           # Outside the checkout, so nothing can pick the key up by accident.
           echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          # The fingerprint of the signing key, for the server image: its assetlinks.json lets this APK open invite
+          # links. Not secret; it is in every copy of the APK.
+          fingerprint=$(keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass:env STORE_PASSWORD \
+            -alias "$KEY_ALIAS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1)
+          if [[ ! "$fingerprint" =~ ^[0-9A-F]{2}(:[0-9A-F]{2}){31}$ ]]; then
+            echo "::error::Could not read the signing key's SHA-256 fingerprint (got \"$fingerprint\")."
+            exit 1
+          fi
+          echo "cert-sha256=$fingerprint" >> "$GITHUB_OUTPUT"
           ./gradlew :androidApp:assembleRelease :server:installDist :composeApp:wasmJsBrowserDistribution \
             -Pdrinkwater.version="$VERSION" \
             -Pdrinkwater.releaseServerUrl="$SERVER_URL" \
@@ -109,6 +119,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             DRINKWATER_VERSION=${{ steps.version.outputs.version }}
+            ANDROID_APP_CERT_SHA256=${{ steps.build.outputs.cert-sha256 }}
 
       # A release published on GitHub already exists and gets the APK; a tag pushed with git gets a new release.
       - name: Attach the APK to the release

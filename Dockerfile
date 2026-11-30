@@ -19,6 +19,12 @@ ENV JAVA_OPTS="-Dio.ktor.development=false -XX:+ExitOnOutOfMemoryError" \
 ARG DRINKWATER_VERSION=dev
 ENV DRINKWATER_VERSION=$DRINKWATER_VERSION
 
+# The SHA-256 fingerprint of the key that signed the release's APK, so that invite links open the Android app with
+# no setting on the host (/.well-known/assetlinks.json, config/AppConfig.kt). release.yml passes it; other builds
+# leave it empty, and ANDROID_APP_CERT_SHA256 in .env wins over it.
+ARG ANDROID_APP_CERT_SHA256=
+ENV BUILT_IN_ANDROID_APP_CERT_SHA256=$ANDROID_APP_CERT_SHA256
+
 VOLUME /data
 EXPOSE 8080
 # Shows as healthy or unhealthy in `docker ps`, and `docker compose up --wait` in update.sh waits for it. Docker itself doesn't
