@@ -93,7 +93,11 @@ class DrinkService(
     }
 
     /** Today's total, the streak and the last week for [userId], with days as they fall in [timeZone]. */
-    suspend fun stats(userId: Int, timeZone: String?): StatsDto {
+    /** [days] is how many days of totals to include, 1 to [MAX_STATS_DAYS]. */
+    suspend fun stats(userId: Int, timeZone: String?, days: Int = DEFAULT_STATS_DAYS): StatsDto {
+        if (days !in 1..MAX_STATS_DAYS) {
+            throw ApiException(HttpStatusCode.BadRequest, "days must be between 1 and $MAX_STATS_DAYS")
+        }
         val zone = parseTimeZone(timeZone)
         val today = Instant.now().atZone(zone).toLocalDate()
         val since = startOfDayMillis(today.minusDays(STREAK_LOOKBACK_DAYS), zone)
@@ -104,7 +108,7 @@ class DrinkService(
                 .map { LoggedAmount(it[DrinkLogs.timestamp], it[DrinkLogs.amountMl]) }
             dailyGoal(userId) to logs
         }
-        return computeStats(logs, goalMl, zone, today)
+        return computeStats(logs, goalMl, zone, today, days)
     }
 
     /**
@@ -134,6 +138,9 @@ class DrinkService(
         }
     }
 
+    // The receiver isn't used: it is there so this can only be called inside Db.query, where the query has a
+    // transaction to run in.
+    @Suppress("UnusedReceiverParameter")
     private fun JdbcTransaction.dailyGoal(userId: Int): Int =
         Users.select(Users.dailyGoalMl).where { Users.id eq userId }.single()[Users.dailyGoalMl]
 }

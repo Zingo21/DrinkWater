@@ -27,6 +27,8 @@ jobs:
           # "Please, specify sdk 'Kotlin SDK' for module ...iosArm64Main", and runs that got through analysed a half
           # loaded project ("Kotlin sanity" problems). A cold start takes a few minutes longer but loads it properly.
           use-caches: false
+          # The report as an artifact of the run too, so its findings can be read where qodana.cloud can't be reached.
+          upload-result: true
         env:
           QODANA_TOKEN: ${{ secrets.QODANA_TOKEN_250719456 }}
           QODANA_ENDPOINT: 'https://qodana.cloud'

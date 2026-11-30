@@ -60,7 +60,7 @@ fun App(
         val dark = !MaterialTheme.colors.isLight
         LaunchedEffect(dark) { onDarkTheme(dark) }
         val serverUrls = remember(settings) { ServerUrlStore(settings) }
-        var serverUrl by remember { mutableStateOf(if (server.editable) serverUrls.load(server.httpsOnly) ?: server.url else server.url) }
+        var serverUrl by remember { mutableStateOf(server.chosenUrl(serverUrls)) }
         // Keyed on the server so that picking another one starts over with a fresh client.
         val viewModel = viewModel(key = serverUrl) {
             AppViewModel(DrinkWaterApi(serverUrl, language = appLanguage()), SessionStore(settings), ReminderStore(settings), push, reminders)

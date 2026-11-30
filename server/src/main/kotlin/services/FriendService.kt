@@ -222,6 +222,9 @@ class FriendService(
         ((Friendships.requesterId eq a) and (Friendships.addresseeId eq b)) or
             ((Friendships.requesterId eq b) and (Friendships.addresseeId eq a))
 
+    // The receiver isn't used: it is there so this can only be called inside Db.query, where the query has a
+    // transaction to run in.
+    @Suppress("UnusedReceiverParameter")
     private fun JdbcTransaction.friendIdsQuery(userId: Int): List<Int> =
         Friendships.selectAll()
             .where {
@@ -232,6 +235,7 @@ class FriendService(
                 if (it[Friendships.requesterId] == userId) it[Friendships.addresseeId] else it[Friendships.requesterId]
             }
 
+    @Suppress("UnusedReceiverParameter") // See friendIdsQuery.
     private fun JdbcTransaction.pendingRequest(requestId: Int): ResultRow? =
         Friendships.selectAll()
             .where { (Friendships.id eq requestId) and (Friendships.status eq FriendshipStatus.PENDING) }
@@ -240,6 +244,7 @@ class FriendService(
     private fun JdbcTransaction.requestDto(requestId: Int): FriendRequestDto =
         requestDtos(Friendships.selectAll().where { Friendships.id eq requestId }.toList()).single()
 
+    @Suppress("UnusedReceiverParameter") // See friendIdsQuery.
     private fun JdbcTransaction.usersById(ids: Collection<Int>): Map<Int, UserDto> =
         if (ids.isEmpty()) emptyMap()
         else Users.selectAll().where { Users.id inList ids }.associate { it[Users.id] to it.toUserDto() }

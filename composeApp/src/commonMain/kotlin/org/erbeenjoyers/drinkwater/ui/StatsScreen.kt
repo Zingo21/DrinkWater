@@ -57,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import drinkwater.composeapp.generated.resources.*
 import kotlin.time.Instant
-import kotlinx.datetime.LocalDate
+import org.erbeenjoyers.drinkwater.HistoryRange
 import org.erbeenjoyers.drinkwater.StatsState
 import org.erbeenjoyers.drinkwater.api.DayTotalDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogEntryDto
@@ -66,6 +66,8 @@ import org.erbeenjoyers.drinkwater.api.MIN_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.appLanguage
+import org.erbeenjoyers.drinkwater.historyBars
+import org.erbeenjoyers.drinkwater.historySummary
 import org.erbeenjoyers.drinkwater.midWater
 import org.erbeenjoyers.drinkwater.muted
 import org.erbeenjoyers.drinkwater.shallow
@@ -79,6 +81,7 @@ fun StatsScreen(
     onSetGoal: (goalMl: Int, onSaved: () -> Unit) -> Unit,
     onDeleteDrink: (DrinkLogEntryDto) -> Unit,
     onRetry: () -> Unit,
+    onRangeChange: (HistoryRange) -> Unit = {},
 ) {
     val stats = state.stats
     if (stats == null) {
@@ -105,9 +108,9 @@ fun StatsScreen(
             Today(stats, onChangeGoal = { editingGoal = true })
         }
 
-        item(key = "week") {
-            SectionTitle(stringResource(Res.string.last_7_days))
-            WeekChart(stats)
+        item(key = "history") {
+            SectionTitle(stringResource(Res.string.history))
+            HistoryChart(state.chartDays, state.range, stats.goalMl, onRangeChange)
         }
 
         item(key = "recent-header") { SectionTitle(stringResource(Res.string.latest_drinks)) }
@@ -206,81 +209,121 @@ private fun LoggedDrink(entry: DrinkLogEntryDto, enabled: Boolean, onDelete: () 
 private val CHART_HEIGHT = 140.dp
 
 /**
- * One bar per day with a line at the goal. Tapping a day shows its exact total above the chart;
- * today is shown until then.
+ * The history chart: a bar per day for the week and the month, per month (its average per day) for the year, with a
+ * line at the goal. Tapping a bar shows its exact amount above the chart; the latest is shown until then. [days] is
+ * null while a longer range loads.
  */
 @Composable
-private fun WeekChart(stats: StatsDto) {
-    var selectedDate by rememberSaveable { mutableStateOf<String?>(null) }
-    val selected = stats.days.firstOrNull { it.date == selectedDate } ?: stats.days.last()
+private fun HistoryChart(days: List<DayTotalDto>?, range: HistoryRange, goalMl: Int, onRangeChange: (HistoryRange) -> Unit) {
+    val rangeLabels = mapOf(
+        HistoryRange.Week to stringResource(Res.string.range_week),
+        HistoryRange.Month to stringResource(Res.string.range_month),
+        HistoryRange.Year to stringResource(Res.string.range_year),
+    )
+    Segmented(HistoryRange.entries, selected = range, label = { rangeLabels.getValue(it) }, onSelect = onRangeChange)
+    Spacer(Modifier.height(16.dp))
+
+    if (days == null) {
+        Box(Modifier.fillMaxWidth().height(CHART_HEIGHT + 60.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+    val bars = historyBars(days, range, goalMl)
+    // Which bar was tapped, until the range changes.
+    var selectedStart by rememberSaveable(range) { mutableStateOf<String?>(null) }
+    val selected = bars.firstOrNull { it.start.toString() == selectedStart } ?: bars.last()
     // Leave headroom above the goal line so its label never sits on top of a bar that just reached it.
-    val scaleMax = maxOf(stats.goalMl, stats.days.maxOf { it.totalMl }) * 1.15f
-    val goalFraction = stats.goalMl / scaleMax
+    val scaleMax = maxOf(goalMl, bars.maxOf { it.averageMl }) * 1.15f
+    val goalFraction = goalMl / scaleMax
     val recessive = MaterialTheme.colors.onSurface.copy(alpha = 0.25f)
     val colors = MaterialTheme.colors
+    val corner = if (range == HistoryRange.Week) 10.dp else 4.dp
 
     Column(Modifier.fillMaxWidth()) {
         Text(
-            "${selected.label(long = true)}: ${selected.totalMl} ml",
+            if (range == HistoryRange.Year) {
+                stringResource(Res.string.month_average, "${selected.start.shortMonth()} ${selected.start.year}", selected.averageMl)
+            } else {
+                "${selected.start.shortWeekday()} ${selected.start.dayAndMonth()}: ${selected.averageMl} ml"
+            },
             style = MaterialTheme.typography.subtitle1,
         )
-        Spacer(Modifier.height(12.dp))
+        Row(Modifier.align(Alignment.End).padding(top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            DashedLine(recessive, Modifier.width(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.goal_line, goalMl), style = MaterialTheme.typography.caption, color = mutedText())
+        }
 
         Box(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
             Row(Modifier.fillMaxSize()) {
-                stats.days.forEach { day ->
-                    val isSelected = day.date == selected.date
+                bars.forEach { bar ->
+                    val isSelected = bar == selected
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clickable { selectedDate = day.date }
-                            .semantics { contentDescription = "${day.label(long = true)}: ${day.totalMl} ml" },
+                            .clickable { selectedStart = bar.start.toString() }
+                            .semantics { contentDescription = "${bar.start}: ${bar.averageMl} ml" },
                         contentAlignment = Alignment.BottomCenter,
                     ) {
-                        // Deep water for days that reached the goal; the selected day is told by its label.
+                        // Deep water for days (or months, on average) that reached the goal.
                         Box(
                             Modifier
-                                .fillMaxHeight(day.totalMl / scaleMax)
-                                .fillMaxWidth(if (isSelected) 0.62f else 0.5f)
+                                .fillMaxHeight(bar.averageMl / scaleMax)
+                                .fillMaxWidth(if (isSelected) 0.7f else 0.55f)
                                 .widthIn(max = 30.dp)
                                 .background(
-                                    if (day.totalMl >= stats.goalMl) colors.primary else colors.midWater,
-                                    RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 3.dp, bottomEnd = 3.dp),
+                                    when {
+                                        isSelected && range != HistoryRange.Week -> colors.onSurface.copy(alpha = 0.7f)
+                                        bar.reachedGoal -> colors.primary
+                                        else -> colors.midWater
+                                    },
+                                    RoundedCornerShape(topStart = corner, topEnd = corner, bottomStart = 2.dp, bottomEnd = 2.dp),
                                 ),
                         )
                     }
                 }
             }
-            // The goal line, with its label resting on it.
-            Column(Modifier.fillMaxWidth().align(Alignment.BottomStart).padding(bottom = CHART_HEIGHT * goalFraction)) {
-                Text(stringResource(Res.string.goal_line, stats.goalMl), style = MaterialTheme.typography.caption, color = mutedText())
+            // The goal line; its key is above the chart, where no bar can run through it.
+            Box(Modifier.fillMaxWidth().align(Alignment.BottomStart).padding(bottom = CHART_HEIGHT * goalFraction)) {
                 DashedLine(recessive)
             }
         }
         Divider(color = colors.shallow)
 
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            stats.days.forEach { day ->
-                val isSelected = day.date == selected.date
+            bars.forEachIndexed { index, bar ->
+                val isSelected = bar == selected
+                val label = when (range) {
+                    HistoryRange.Week -> bar.start.shortWeekday()
+                    HistoryRange.Year -> bar.start.shortMonth().take(1).uppercase()
+                    // Every fifth day, counted back from today, so today always has its date.
+                    HistoryRange.Month -> if ((bars.size - 1 - index) % 5 == 0) bar.start.day.toString() else ""
+                }
                 Text(
-                    day.label(long = false),
+                    label,
                     style = MaterialTheme.typography.caption,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     color = if (isSelected) MaterialTheme.colors.onSurface else mutedText(),
                     maxLines = 1,
-                    modifier = Modifier.weight(1f).padding(horizontal = 2.dp),
+                    softWrap = false,
+                    overflow = TextOverflow.Visible,
+                    modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                 )
             }
         }
-    }
-}
 
-/** `Thu` under a bar, `Thu 8 Oct` where there is room. */
-private fun DayTotalDto.label(long: Boolean): String {
-    val day = LocalDate.parse(date)
-    return if (long) "${day.shortWeekday()} ${day.dayAndMonth()}" else day.shortWeekday()
+        historySummary(days.takeLast(range.days), goalMl)?.let { summary ->
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(Res.string.history_summary, summary.averageMl, summary.daysReached, summary.days),
+                style = MaterialTheme.typography.body2,
+                color = mutedText(),
+            )
+        }
+    }
 }
 
 @Composable
@@ -323,8 +366,8 @@ private fun GoalDialog(currentGoalMl: Int, saving: Boolean, onSave: (Int) -> Uni
 }
 
 @Composable
-private fun DashedLine(color: Color) {
-    Canvas(Modifier.fillMaxWidth().height(1.dp)) {
+private fun DashedLine(color: Color, modifier: Modifier = Modifier.fillMaxWidth()) {
+    Canvas(modifier.height(1.dp)) {
         drawLine(
             color,
             start = Offset(0f, 0f),

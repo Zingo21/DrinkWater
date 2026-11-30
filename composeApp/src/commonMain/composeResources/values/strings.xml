@@ -54,7 +54,12 @@
     <string name="of_goal">of %1$d ml</string>
     <string name="ml_goal_reached">ml, goal of %1$d ml reached</string>
     <string name="no_streak">No streak yet. Reach your goal today to start one.</string>
-    <string name="last_7_days">Last 7 days</string>
+    <string name="history">History</string>
+    <string name="range_week">7 days</string>
+    <string name="range_month">30 days</string>
+    <string name="range_year">Year</string>
+    <string name="month_average">%1$s: %2$d ml a day on average</string>
+    <string name="history_summary">Average %1$d ml a day, goal reached on %2$d of %3$d days</string>
     <string name="goal_line">Goal %1$d ml</string>
     <string name="latest_drinks">Latest drinks</string>
     <string name="nothing_logged">Nothing logged yet. Drinks you log show up here.</string>

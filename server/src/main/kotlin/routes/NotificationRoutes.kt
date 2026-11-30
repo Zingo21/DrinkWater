@@ -6,6 +6,7 @@ import io.ktor.server.auth.principal
 import io.ktor.server.routing.Route
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.webSocket
+import kotlinx.coroutines.channels.consumeEach
 import org.erbeenjoyers.drinkwater.api.NOTIFICATIONS_PROTOCOL
 import services.NotificationService
 
@@ -27,7 +28,7 @@ private suspend fun DefaultWebSocketServerSession.listen(notifications: Notifica
     notifications.register(userId, this)
     try {
         // Keep the connection open until the client disconnects; incoming frames are ignored.
-        for (frame in incoming) Unit
+        incoming.consumeEach { }
     } finally {
         notifications.unregister(userId, this)
     }

@@ -4,4 +4,10 @@
     <string name="reminder_channel">Drink reminders</string>
     <string name="reminder_title">Time for some water</string>
     <string name="reminder_text">It\'s been a while since you logged a drink.</string>
+    <!-- The home screen widget, DrinkWidget.kt. -->
+    <string name="widget_description">Today\'s water, and a button to log a glass</string>
+    <string name="widget_of_goal">of %1$d ml today</string>
+    <string name="widget_log_water">+ %1$d ml water</string>
+    <string name="widget_log_in">Log in to DrinkWater to see your day here.</string>
+    <string name="widget_unreachable">Could not reach the server. Tap to try again.</string>
 </resources>

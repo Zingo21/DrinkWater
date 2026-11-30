@@ -218,6 +218,7 @@ fun MainScreen(
                         onSetGoal = viewModel::setDailyGoal,
                         onDeleteDrink = viewModel::deleteDrink,
                         onRetry = viewModel::refreshStats,
+                        onRangeChange = viewModel::showHistory,
                     )
 
                     Tab.Friends -> FriendsScreen(

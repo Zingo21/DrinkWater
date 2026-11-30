@@ -26,7 +26,9 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 import org.erbeenjoyers.drinkwater.api.AuthResponse
+import org.erbeenjoyers.drinkwater.api.DayTotalDto
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogEntryDto
 import org.erbeenjoyers.drinkwater.api.FriendRequestDto
@@ -62,7 +64,14 @@ data class StatsState(
     val loadError: String? = null,
     /** True while a change (new goal, deleted drink) is being sent to the server. */
     val working: Boolean = false,
-)
+    /** What the history chart shows. [HistoryRange.Week] is [stats]' own days. */
+    val range: HistoryRange = HistoryRange.Week,
+    /** The days of a longer [range], or null while they load (and for the week). */
+    val history: List<DayTotalDto>? = null,
+) {
+    /** The days the chart draws: the week from [stats], or the longer [history] once it is here. */
+    val chartDays: List<DayTotalDto>? get() = if (range == HistoryRange.Week) stats?.days else history
+}
 
 data class FriendsState(
     /** The user and their friends, whoever has drunk the most today first. */
@@ -334,9 +343,31 @@ class AppViewModel(
                 }
                 stats = stats.copy(stats = current, recent = recent)
                 planReminder()
+                // A drink logged or removed changes the longer history too.
+                if (stats.range != HistoryRange.Week) loadHistory(stats.range)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!expireSessionIfUnauthorized(e)) stats = stats.copy(loadError = e.userMessage())
+            }
+        }
+    }
+
+    /** Switches the history chart to [range], fetching its days if it is longer than the week. */
+    fun showHistory(range: HistoryRange) {
+        if (range == stats.range) return
+        stats = stats.copy(range = range, history = null)
+        if (range != HistoryRange.Week) loadHistory(range)
+    }
+
+    private fun loadHistory(range: HistoryRange) {
+        launchInSession {
+            try {
+                val days = api.stats(timeZone(), days = range.days).days
+                // Not if the user has moved on to another range meanwhile.
+                if (stats.range == range) stats = stats.copy(history = days)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (!expireSessionIfUnauthorized(e)) _messages.send(e.userMessage())
             }
         }
     }
@@ -454,11 +485,11 @@ class AppViewModel(
         refreshStats()
         refreshTokenIfDue()
         listening = launchInSession {
-            var retryDelayMs = INITIAL_RETRY_DELAY_MS
+            var retryDelay = INITIAL_RETRY_DELAY
             while (true) {
                 try {
                     api.notifications(onConnected = {
-                        retryDelayMs = INITIAL_RETRY_DELAY_MS
+                        retryDelay = INITIAL_RETRY_DELAY
                         feed = feed.copy(connected = true)
                         // Catches up on anything that changed while disconnected, and notices an expired token.
                         refreshFriends()
@@ -468,8 +499,8 @@ class AppViewModel(
                 } finally {
                     feed = feed.copy(connected = false)
                 }
-                delay(retryDelayMs)
-                retryDelayMs = (retryDelayMs * 2).coerceAtMost(MAX_RETRY_DELAY_MS)
+                delay(retryDelay)
+                retryDelay = (retryDelay * 2).coerceAtMost(MAX_RETRY_DELAY)
             }
         }
     }
@@ -683,8 +714,8 @@ class AppViewModel(
 
 
     private companion object {
-        const val INITIAL_RETRY_DELAY_MS = 1_000L
-        const val MAX_RETRY_DELAY_MS = 30_000L
+        val INITIAL_RETRY_DELAY = 1.seconds
+        val MAX_RETRY_DELAY = 30.seconds
         const val MAX_FEED_ITEMS = 100
         const val RECENT_DRINKS = 30
         val TOKEN_REFRESH_INTERVAL = 1.days

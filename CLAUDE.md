@@ -112,7 +112,8 @@ it stores nothing about sent reminders, it checks whether one fell between the p
   running app, verified against `assetlinks.json`). `App` hands it to `AppViewModel.openInvite`, which accepts it once
   someone is logged in. The invite dialog draws the QR code with qrose.
 - **Time zones:** stats, streaks and the leaderboard are computed per request in the caller's IANA zone (`tz`
-  parameter / `timeZone` field, default UTC), see `services/Stats.kt`.
+  parameter / `timeZone` field, default UTC), see `services/Stats.kt`. `/me/stats?days=` returns up to 366 daily
+  totals for the stats screen's history chart, which `History.kt` turns into bars (a year as monthly averages).
 - **Web app:** `routes/WebAppRoutes.kt` serves the built web app at `/` (the API routes are more specific and win).
   Browsers can't set headers on a WebSocket, so `/notifications` also accepts the token as the subprotocols
   `drinkwater, <token>` (`NOTIFICATIONS_PROTOCOL`, read by `authHeader` in `Application.kt`).
@@ -138,9 +139,14 @@ went wrong" instead of letting it reach the platform's last resort, which on the
 Code catches `Exception` for expected failures; the shared client turns transport failures that aren't one (a browser's
 failed fetch is a `kotlin.Error`) into `ServerUnreachable`, so those are caught too.
 Platform pieces are injected as interfaces from `MainActivity` / `MainViewController`: `PushRegistration`,
-`ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (Keystore-encrypted prefs on Android, Keychain on
-iOS) used by `SessionStore`, `ReminderStore`, `ServerUrlStore`, `ThemeStore` and `CustomAmountStore` (the drink
+`ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (on Android `EncryptedSettings` over plain
+SharedPreferences, each value AES-GCM-encrypted with a Keystore key, see `androidApp/.../SecureSettings.kt`, which moves
+settings over from the deprecated EncryptedSharedPreferences once; Keychain on iOS) used by `SessionStore`, `ReminderStore`, `ServerUrlStore`, `ThemeStore` and `CustomAmountStore` (the drink
 screen's last amount option, which the user types in).
+The Android home screen widget
+(`androidApp/.../DrinkWidget.kt`, Jetpack Glance) reads the same secure settings for the session and server
+(`ServerConfig.chosenUrl`), logs water through `DrinkWaterApi` and reschedules the reminder like `AppViewModel`; it
+refreshes every half hour and when `MainActivity` stops.
 
 **Theme.** `Theme.kt`: `DrinkWaterTheme` picks the app's light or dark palette from the `ThemeChoice` in `ThemeStore`
 (device setting by default, `isSystemInDarkTheme`), chosen under Appearance in the account menu. Water blue is the one
@@ -185,7 +191,8 @@ included. Plain HTTP is only allowed in debug (`androidApp/src/debug/AndroidMani
 - UI text is never written inline: it is in `composeResources/values/strings.xml` (English) and
   `values-sv/strings.xml` (Swedish), always both, read with `stringResource` / `pluralStringResource` in composables
   and `getString` in `AppViewModel`. `appLanguage()` is the app's `Language` (shared `api/Language.kt`) for text made in
-  code: `Notification.describe(language)`, `drinkName` (the server's "Vatten" is "water" in English), weekday and month
+  code: `Notification.describe(language)`, `drinkName`/`drinkLabel` (the server's drinks, seeded by `DatabaseFactory` and
+added to older databases on start-up, have Swedish names that these translate), weekday and month
   names in `TimeFormat.kt`. `DrinkWaterApi(language = …)` sends it as `Accept-Language`, so the server's messages
   match: give each `ApiException` the apps can show a `swedish` text. Devices register their language too, and pushes
   (`NotificationService`, `reminderMessage`) are written in it. Android's own reminder notification uses

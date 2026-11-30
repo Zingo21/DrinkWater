@@ -54,7 +54,12 @@
     <string name="of_goal">av %1$d ml</string>
     <string name="ml_goal_reached">ml, målet på %1$d ml är nått</string>
     <string name="no_streak">Ingen svit än. Nå ditt mål i dag för att starta en.</string>
-    <string name="last_7_days">Senaste 7 dagarna</string>
+    <string name="history">Historik</string>
+    <string name="range_week">7 dagar</string>
+    <string name="range_month">30 dagar</string>
+    <string name="range_year">År</string>
+    <string name="month_average">%1$s: i snitt %2$d ml per dag</string>
+    <string name="history_summary">I snitt %1$d ml per dag, målet nått %2$d av %3$d dagar</string>
     <string name="goal_line">Mål %1$d ml</string>
     <string name="latest_drinks">Senaste dryckerna</string>
     <string name="nothing_logged">Inget loggat än. Det du loggar syns här.</string>

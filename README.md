@@ -6,10 +6,11 @@ your daily goal, and your friends get a notification when you drink, reach your 
 - **Accounts** with a username and password, no e-mail needed.
 - **Friends**: invite with a link or QR code, or send and accept friend requests by username; see a leaderboard of
   today's totals and streaks.
-- **Drinks**: log a glass in one tap, or any amount you type in, set a daily goal, see the last seven days and your
-  streak.
+- **Drinks**: water, sparkling water, coffee, tea, milk, juice or soda, logged in one tap or any amount you type in;
+  a daily goal, your streak, and the last 7 or 30 days or the year month by month.
 - **Nudges**: remind a friend to drink (at most once every five minutes per friend).
 - **Notifications**: live while the app is open, as push notifications while it is closed.
+- **A home screen widget** on Android: today's water against your goal, and a button that logs a glass.
 - **Reminders** when you haven't logged a drink for a while, only during the hours you choose.
 - **Dark mode**: follows the phone or computer, or light or dark as picked under Appearance in the account menu.
 - **English and Swedish**, following the phone's or browser's language, push notifications included.
@@ -423,7 +424,7 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | POST 🔒 | `/drink` | Log a drink with an optional `amountMl` (default 250) and `timeZone`; friends get notified, also when it takes you past your daily goal |
 | GET 🔒 | `/me/drinks` | Your own logs, newest first. Optional `from`, `to` (epoch ms) and `limit` |
 | DELETE 🔒 | `/me/drinks/{id}` | Remove one of your logs |
-| GET 🔒 | `/me/stats` | Today's total, daily goal, streak and the last seven days. `tz` is an IANA time zone such as `Europe/Stockholm` (default UTC) |
+| GET 🔒 | `/me/stats` | Today's total, daily goal, streak and the last seven days, or the last `days` (up to 366). `tz` is an IANA time zone such as `Europe/Stockholm` (default UTC) |
 | PUT 🔒 | `/me/goal` | Set your daily goal in ml |
 | PUT 🔒 | `/me/devices` | Register this device for push: its FCM token, or a browser's push subscription (`WEB`). Optional `reminders` and `timeZone` make the server push its drink reminders |
 | GET | `/push/web-key` | The key browsers subscribe to web push with; 404 when web push is off |

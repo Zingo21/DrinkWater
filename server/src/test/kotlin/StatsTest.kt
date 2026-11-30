@@ -1,5 +1,6 @@
 import database.DatabaseFactory
 import database.DrinkLogs
+import database.Drinks
 import database.Users
 import java.io.File
 import java.sql.DriverManager
@@ -88,7 +89,16 @@ class StatsTest {
             transaction(db.database) {
                 assertEquals(DEFAULT_DAILY_GOAL_ML, Users.selectAll().single()[Users.dailyGoalMl])
                 assertEquals(DEFAULT_AMOUNT_ML, DrinkLogs.selectAll().single()[DrinkLogs.amountMl])
+                // The drinks added since come in after the old Vatten, which keeps its id and its logs.
+                assertEquals(
+                    listOf("Vatten", "Kolsyrat vatten", "Kaffe", "Te", "Mjölk", "Juice", "Läsk"),
+                    Drinks.selectAll().orderBy(Drinks.id).map { it[Drinks.name] },
+                )
+                assertEquals(1, DrinkLogs.selectAll().single()[DrinkLogs.drinkId])
             }
+            // Starting again adds nothing twice.
+            DatabaseFactory.init(url)
+            transaction(db.database) { assertEquals(7, Drinks.selectAll().count()) }
         } finally {
             dbFile.delete()
         }

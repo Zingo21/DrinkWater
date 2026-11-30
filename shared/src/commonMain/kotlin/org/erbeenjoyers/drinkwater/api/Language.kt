@@ -26,15 +26,28 @@ enum class Language(val tag: String) {
 }
 
 /**
- * How to write a drink's [name] in a sentence. The server's own drink was added as "Vatten" and is "water" in English;
- * drinks someone added themselves keep their name.
+ * How to write a drink's [name] in a sentence, e.g. "I drank 250 ml coffee". The server's own drinks have Swedish names
+ * (DatabaseFactory), translated here; drinks someone added themselves keep their name.
  */
-fun drinkName(name: String, language: Language): String =
-    if (name.equals("Vatten", ignoreCase = true) || name.equals("Water", ignoreCase = true)) {
-        when (language) {
-            Language.English -> "water"
-            Language.Swedish -> "vatten"
-        }
-    } else {
-        name
+fun drinkName(name: String, language: Language): String {
+    val known = KNOWN_DRINKS.firstOrNull { (english, swedish) -> name.equals(english, ignoreCase = true) || name.equals(swedish, ignoreCase = true) }
+        ?: return name
+    return when (language) {
+        Language.English -> known.first
+        Language.Swedish -> known.second
     }
+}
+
+/** [drinkName] on its own, for a list of drinks to choose from: "Coffee", "Kaffe". */
+fun drinkLabel(name: String, language: Language): String = drinkName(name, language).replaceFirstChar { it.uppercase() }
+
+/** English and Swedish, as they read in a sentence. */
+private val KNOWN_DRINKS = listOf(
+    "water" to "vatten",
+    "sparkling water" to "kolsyrat vatten",
+    "coffee" to "kaffe",
+    "tea" to "te",
+    "milk" to "mjölk",
+    "juice" to "juice",
+    "soda" to "läsk",
+)

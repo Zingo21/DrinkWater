@@ -18,12 +18,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalContentColor
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
@@ -53,6 +56,7 @@ import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.MAX_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.StatsDto
+import org.erbeenjoyers.drinkwater.api.drinkLabel
 import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.appLanguage
 import org.erbeenjoyers.drinkwater.muted
@@ -131,7 +135,7 @@ private fun ColumnScope.DrinkPicker(
                 val isSelected = drink.id == selected.id
                 val colors = MaterialTheme.colors
                 Text(
-                    drink.name,
+                    drinkLabel(drink.name, appLanguage()),
                     style = MaterialTheme.typography.subtitle2,
                     color = if (isSelected) colors.onPrimary else colors.primary,
                     modifier = Modifier
@@ -189,7 +193,13 @@ private fun ColumnScope.DrinkPicker(
         } else {
             Icon(DropIcon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
-            Text(stringResource(Res.string.i_drank, amountMl, drinkName(selected.name, appLanguage())), style = MaterialTheme.typography.h5, maxLines = 1)
+            // Shrinks to fit rather than cut off a long drink, like "Jag drack 1500 ml kolsyrat vatten".
+            BasicText(
+                stringResource(Res.string.i_drank, amountMl, drinkName(selected.name, appLanguage())),
+                style = MaterialTheme.typography.h5.copy(color = LocalContentColor.current),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = MaterialTheme.typography.h5.fontSize),
+            )
         }
     }
 }

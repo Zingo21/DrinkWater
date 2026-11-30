@@ -2,4 +2,9 @@
     <string name="reminder_channel">Påminnelser att dricka</string>
     <string name="reminder_title">Dags för lite vatten</string>
     <string name="reminder_text">Det var ett tag sedan du loggade något att dricka.</string>
+    <string name="widget_description">Dagens vatten, och en knapp för att logga ett glas</string>
+    <string name="widget_of_goal">av %1$d ml i dag</string>
+    <string name="widget_log_water">+ %1$d ml vatten</string>
+    <string name="widget_log_in">Logga in i DrinkWater för att se din dag här.</string>
+    <string name="widget_unreachable">Kunde inte nå servern. Tryck för att försöka igen.</string>
 </resources>

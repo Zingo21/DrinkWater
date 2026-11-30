@@ -7,6 +7,9 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.glance.appwidget.updateAll
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
@@ -50,6 +53,12 @@ class MainActivity : ComponentActivity() {
                 onDarkTheme = ::useSystemBarsFor,
             )
         }
+    }
+
+    /** Whatever was logged in the app shows on the home screen widget when the user goes back there. */
+    override fun onStop() {
+        super.onStop()
+        lifecycleScope.launch { DrinkWidget().updateAll(applicationContext) }
     }
 
     /** An invite link opened while the app is running; the manifest's singleTask brings it here. */

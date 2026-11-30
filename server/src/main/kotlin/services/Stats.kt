@@ -12,7 +12,11 @@ import java.time.ZoneOffset
 /** How far back logs are read for stats, which also caps how long a streak can be reported. */
 const val STREAK_LOOKBACK_DAYS = 366L
 
-private const val DAYS_IN_STATS = 7
+/** Days in [StatsDto.days] when the client doesn't ask for more: the week chart. */
+const val DEFAULT_STATS_DAYS = 7
+
+/** The most [StatsDto.days] a client can ask for: a year, as far back as logs are read anyway. */
+const val MAX_STATS_DAYS = STREAK_LOOKBACK_DAYS.toInt()
 
 data class LoggedAmount(val timestamp: Long, val amountMl: Int)
 
@@ -28,8 +32,11 @@ fun parseTimeZone(id: String?): ZoneId {
 
 fun startOfDayMillis(date: LocalDate, zone: ZoneId): Long = date.atStartOfDay(zone).toInstant().toEpochMilli()
 
-/** Sums [logs] per calendar day in [zone] and measures them against [goalMl], as seen on [today]. */
-fun computeStats(logs: List<LoggedAmount>, goalMl: Int, zone: ZoneId, today: LocalDate): StatsDto {
+/**
+ * Sums [logs] per calendar day in [zone] and measures them against [goalMl], as seen on [today], with the totals of
+ * the last [days] days.
+ */
+fun computeStats(logs: List<LoggedAmount>, goalMl: Int, zone: ZoneId, today: LocalDate, days: Int = DEFAULT_STATS_DAYS): StatsDto {
     val totals = logs
         .groupingBy { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() }
         .fold(0) { total, log -> total + log.amountMl }
@@ -47,7 +54,7 @@ fun computeStats(logs: List<LoggedAmount>, goalMl: Int, zone: ZoneId, today: Loc
         goalMl = goalMl,
         todayMl = total(today),
         streakDays = streak,
-        days = (DAYS_IN_STATS - 1 downTo 0).map { daysAgo ->
+        days = (days - 1 downTo 0).map { daysAgo ->
             val date = today.minusDays(daysAgo.toLong())
             DayTotalDto(date.toString(), total(date))
         },
