@@ -143,6 +143,10 @@ Platform pieces are injected as interfaces from `MainActivity` / `MainViewContro
 SharedPreferences, each value AES-GCM-encrypted with a Keystore key, see `androidApp/.../SecureSettings.kt`, which moves
 settings over from the deprecated EncryptedSharedPreferences once; Keychain on iOS) used by `SessionStore`, `ReminderStore`, `ServerUrlStore`, `ThemeStore` and `CustomAmountStore` (the drink
 screen's last amount option, which the user types in).
+The Android home screen widget
+(`androidApp/.../DrinkWidget.kt`, Jetpack Glance) reads the same secure settings for the session and server
+(`ServerConfig.chosenUrl`), logs water through `DrinkWaterApi` and reschedules the reminder like `AppViewModel`; it
+refreshes every half hour and when `MainActivity` stops.
 
 **Theme.** `Theme.kt`: `DrinkWaterTheme` picks the app's light or dark palette from the `ThemeChoice` in `ThemeStore`
 (device setting by default, `isSystemInDarkTheme`), chosen under Appearance in the account menu. Water blue is the one

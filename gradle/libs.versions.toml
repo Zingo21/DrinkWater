@@ -19,6 +19,8 @@ compose-material-icons = "1.7.3"
 bcrypt = "0.10.2"
 exposed = "1.6.1"
 firebaseMessaging = "26.0.2"
+# The Android home screen widget (androidApp/.../DrinkWidget.kt).
+glance = "1.2.0"
 googleAuth = "1.58.0"
 googleServices = "4.6.0"
 jsJodaTimezone = "2.22.0"
@@ -59,6 +61,7 @@ androidx-material = { group = "com.google.android.material", name = "material", 
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "androidx-constraintlayout" }
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "androidx-fragment" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
+androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "androidx-security-crypto" }
 androidx-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-viewmodel-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }

@@ -23,6 +23,9 @@ data class ServerConfig(val url: String, val editable: Boolean, val httpsOnly: B
     }
 }
 
+/** The server the app uses: the one picked on the login screen if there is one, else [ServerConfig.url]. */
+fun ServerConfig.chosenUrl(picked: ServerUrlStore): String = if (editable) picked.load(httpsOnly) ?: url else url
+
 private val serverUrlPattern = Regex("^https?://[a-z0-9.\\-\\[\\]:]+$", RegexOption.IGNORE_CASE)
 
 /**

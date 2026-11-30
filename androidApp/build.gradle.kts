@@ -146,6 +146,7 @@ dependencies {
     implementation(libs.androidx.fragment)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.firebase.messaging)
     debugImplementation(libs.compose.ui.tooling)
 }

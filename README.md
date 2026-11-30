@@ -10,6 +10,7 @@ your daily goal, and your friends get a notification when you drink, reach your 
   a daily goal, your streak, and the last 7 or 30 days or the year month by month.
 - **Nudges**: remind a friend to drink (at most once every five minutes per friend).
 - **Notifications**: live while the app is open, as push notifications while it is closed.
+- **A home screen widget** on Android: today's water against your goal, and a button that logs a glass.
 - **Reminders** when you haven't logged a drink for a while, only during the hours you choose.
 - **Dark mode**: follows the phone or computer, or light or dark as picked under Appearance in the account menu.
 - **English and Swedish**, following the phone's or browser's language, push notifications included.
