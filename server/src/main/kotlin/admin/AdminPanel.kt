@@ -263,28 +263,47 @@ private fun kotlinx.html.HTML.page(title: String, content: BODY.() -> Unit) {
         style {
             unsafe {
                 +"""
-                body { font: 16px -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 960px; color: #1c1b1f; }
+                /* The app's palette (Theme.kt), light or dark after the device's setting like the app's default. */
+                :root {
+                    color-scheme: light dark;
+                    --background: #EEF3F5; --surface: #FFFFFF; --text: #0F2E3A; --muted: #5A6F78; --line: #D5E0E5;
+                    --water: #1A73C9; --on-water: #FFFFFF; --danger: #C0303C; --on-danger: #FFFFFF;
+                    --notice: #DDF1E2; --shallow: #D3E7F6;
+                }
+                @media (prefers-color-scheme: dark) {
+                    :root {
+                        --background: #0B1A22; --surface: #132630; --text: #DCEAF0; --muted: #9DB0B8; --line: #1F3A48;
+                        --water: #5AB0F5; --on-water: #04233A; --danger: #FF8A8F; --on-danger: #3A0A0E;
+                        --notice: #173A2A; --shallow: #1C3A4C;
+                    }
+                }
+                html { background: var(--background); }
+                body {
+                    font: 16px -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 960px;
+                    color: var(--text); background: var(--background);
+                }
                 h1 { font-size: 24px; }
                 .stats { display: flex; flex-wrap: wrap; gap: 12px; }
-                .stat { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; min-width: 120px; }
+                .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; min-width: 120px; }
                 .stat .value { display: block; font-size: 28px; font-weight: 600; }
-                .stat .label { color: #666; font-size: 14px; }
+                .stat .label { color: var(--muted); font-size: 14px; }
                 table { border-collapse: collapse; width: 100%; }
-                th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; white-space: nowrap; }
+                th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+                th { color: var(--muted); font-weight: 600; }
                 @media (max-width: 640px) {
                     thead { display: none; }
-                    tr { display: block; padding: 12px 0; border-bottom: 1px solid #eee; }
+                    tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
                     td { display: block; padding: 2px 0; border: none; }
-                    td[data-label]::before { content: attr(data-label) ": "; color: #666; }
+                    td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
                     td.actions { padding-top: 8px; }
                 }
-                a { color: #6200ee; }
-                .danger { color: #b00020; }
-                button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid #6200ee; background: #6200ee; color: white; }
-                button.danger { background: #b00020; border-color: #b00020; color: white; }
-                .notice { background: #e8f5e9; padding: 8px 12px; border-radius: 6px; }
-                .password { font-size: 24px; background: #f3f0f7; padding: 4px 8px; border-radius: 4px; }
-                .whoami { color: #666; font-size: 14px; margin-top: 24px; }
+                a { color: var(--water); }
+                .danger { color: var(--danger); }
+                button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--water); background: var(--water); color: var(--on-water); }
+                button.danger { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
+                .notice { background: var(--notice); padding: 8px 12px; border-radius: 6px; }
+                .password { font-size: 24px; background: var(--shallow); padding: 4px 8px; border-radius: 4px; }
+                .whoami { color: var(--muted); font-size: 14px; margin-top: 24px; }
                 """.trimIndent()
             }
         }
