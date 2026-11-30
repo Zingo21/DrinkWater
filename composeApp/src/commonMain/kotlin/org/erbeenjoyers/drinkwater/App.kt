@@ -2,8 +2,11 @@ package org.erbeenjoyers.drinkwater
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
@@ -37,6 +40,8 @@ import org.erbeenjoyers.drinkwater.ui.ServerChoice
  * @param shareLink hands a link to the platform's share sheet, or null where there is none (then the link is copied).
  * @param onDarkTheme told whether the app is dark whenever that changes, for system bars drawn over the app's
  *   background, whose icons must contrast with it.
+ * @param safeArea screen edges to keep clear on top of what Compose reports itself: the web app's, which Compose
+ *   doesn't know about in a browser (an iPhone's home indicator, see main.kt).
  */
 @Composable
 fun App(
@@ -51,6 +56,7 @@ fun App(
     onInviteTaken: () -> Unit = {},
     shareLink: ((String) -> Unit)? = null,
     onDarkTheme: (dark: Boolean) -> Unit = {},
+    safeArea: WindowInsets = WindowInsets(0),
 ) {
     val themes = remember(settings) { ThemeStore(settings) }
     var theme by remember { mutableStateOf(themes.load()) }
@@ -81,29 +87,34 @@ fun App(
         // A Surface rather than a background: it also gives the login screen's text the theme's colour, which in the
         // dark theme is light instead of Material's default black.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colors.background) {
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            val insets = WindowInsets.safeDrawing.union(safeArea)
+            // The bottom edge is left to the screens, so the bottom navigation's background can reach under it.
+            val bottom = insets.only(WindowInsetsSides.Bottom)
+            Box(Modifier.fillMaxSize().windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
                 val user = viewModel.user
                 if (user == null) {
-                    AuthScreen(
-                        state = viewModel.auth,
-                        onLogin = viewModel::login,
-                        onRegister = viewModel::register,
-                        onInputChanged = viewModel::clearAuthError,
-                        server = if (server.editable) {
-                            ServerChoice(
-                                current = serverUrl,
-                                default = server.url,
-                                httpsOnly = server.httpsOnly,
-                                onChange = { url ->
-                                    if (url == server.url) serverUrls.clear() else serverUrls.save(url)
-                                    serverUrl = url
-                                },
-                            )
-                        } else {
-                            null
-                        },
-                        version = version,
-                    )
+                    Box(Modifier.windowInsetsPadding(bottom)) {
+                        AuthScreen(
+                            state = viewModel.auth,
+                            onLogin = viewModel::login,
+                            onRegister = viewModel::register,
+                            onInputChanged = viewModel::clearAuthError,
+                            server = if (server.editable) {
+                                ServerChoice(
+                                    current = serverUrl,
+                                    default = server.url,
+                                    httpsOnly = server.httpsOnly,
+                                    onChange = { url ->
+                                        if (url == server.url) serverUrls.clear() else serverUrls.save(url)
+                                        serverUrl = url
+                                    },
+                                )
+                            } else {
+                                null
+                            },
+                            version = version,
+                        )
+                    }
                 } else {
                     MainScreen(
                         user,
@@ -112,6 +123,7 @@ fun App(
                         onRemindersEnabled,
                         notificationPrompt,
                         version,
+                        bottomInsets = bottom,
                         inviteLink = { code -> inviteLink(serverUrl, code) },
                         shareLink = shareLink,
                         theme = theme,
