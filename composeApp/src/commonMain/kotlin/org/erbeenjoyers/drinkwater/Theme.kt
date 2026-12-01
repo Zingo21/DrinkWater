@@ -81,6 +81,12 @@ val Colors.midWater: Color get() = if (isLight) Color(0xFF8DC0EA) else Color(0xF
 /** The sun on the water, kept for streaks, so that a streak is the one warm thing on screen. */
 val Colors.sun: Color get() = if (isLight) Color(0xFFE39B00) else Color(0xFFFFC145)
 
+/**
+ * Water on the inverted colours of a snackbar, which is light in the dark theme and dark in the light one: the other
+ * theme's water, which is made for that background.
+ */
+val Colors.invertedWater: Color get() = if (isLight) DarkColors.primary else LightColors.primary
+
 /** Text that explains rather than informs: units, times, hints. */
 val Colors.muted: Color get() = onSurface.copy(alpha = if (isLight) 0.62f else 0.66f)
 

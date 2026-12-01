@@ -50,6 +50,7 @@ import org.erbeenjoyers.drinkwater.api.FriendRequestResult
 import org.erbeenjoyers.drinkwater.api.FriendRequestsResponse
 import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
 import org.erbeenjoyers.drinkwater.api.LoginRequest
+import org.erbeenjoyers.drinkwater.api.MAX_LOG_DELAY_DAYS
 import org.erbeenjoyers.drinkwater.api.NOTIFICATIONS_PROTOCOL
 import org.erbeenjoyers.drinkwater.api.Notification
 import org.erbeenjoyers.drinkwater.api.RegisterRequest
@@ -71,6 +72,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -476,6 +479,44 @@ class ApiTest {
         // Not again right away, but the cooldown is per direction.
         assertEquals(HttpStatusCode.TooManyRequests, assertFailsWith<ApiError> { anna.nudge(bertilUser.id) }.status)
         bertil.nudge(annaUser.id)
+    }
+
+    @Test
+    fun `a drink sent later keeps its time, is logged once and isn't news for friends`() {
+        val push = RecordingPush()
+        apiTest(push) { client ->
+            val anna = DrinkWaterApi("http://localhost", client)
+            val bertil = DrinkWaterApi("http://localhost", client)
+            anna.register("anna", "password123")
+            bertil.register("bertil", "password123")
+            bertil.acceptFriendRequest(anna.sendFriendRequest("bertil").request.id)
+            bertil.registerDevice("phone", DevicePlatform.ANDROID)
+            push.drain()
+            val water = anna.drinks().first()
+
+            // Drunk on the train two hours ago, sent now that the phone is back online.
+            val drunkAt = System.currentTimeMillis() - 2.hours.inWholeMilliseconds
+            val log = anna.logDrink(water.id, 330, loggedAt = drunkAt, clientId = "train")
+            assertEquals(drunkAt, log.timestamp)
+            assertTrue(push.drain().isEmpty(), "two hours later it is no news")
+
+            // The answer got lost and the app sends it again: the same log, still once.
+            assertEquals(log.id, anna.logDrink(water.id, 330, loggedAt = drunkAt, clientId = "train").id)
+            assertEquals(listOf(log.id), anna.drinkHistory().map { it.id })
+
+            // Another user's app may well come up with the same id.
+            bertil.logDrink(water.id, 250, loggedAt = drunkAt, clientId = "train")
+            assertEquals(1, bertil.drinkHistory().size)
+
+            // Sent right away, it is news as before, and a clock a little ahead counts as now.
+            val ahead = anna.logDrink(water.id, 250, loggedAt = System.currentTimeMillis() + 60_000, clientId = "ahead")
+            assertTrue(ahead.timestamp <= System.currentTimeMillis())
+            assertEquals(listOf("anna drank 250 ml water"), push.drain().map { it.second.body })
+
+            val tooOld = System.currentTimeMillis() - (MAX_LOG_DELAY_DAYS + 1).days.inWholeMilliseconds
+            assertEquals(HttpStatusCode.BadRequest, assertFailsWith<ApiError> { anna.logDrink(water.id, loggedAt = tooOld) }.status)
+            assertEquals(HttpStatusCode.BadRequest, assertFailsWith<ApiError> { anna.logDrink(water.id, clientId = "x".repeat(65)) }.status)
+        }
     }
 
     @Test

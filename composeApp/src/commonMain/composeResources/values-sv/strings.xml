@@ -138,6 +138,9 @@
     <string name="session_expired">Din session har gått ut. Logga in igen.</string>
     <string name="server_unreachable">Kunde inte nå servern. Kontrollera anslutningen och försök igen.</string>
     <string name="too_many_attempts">För många försök. Vänta en minut och försök igen.</string>
+    <string name="undo">Ångra</string>
+    <string name="saved_offline_message">Ingen anslutning. %1$d ml %2$s sparas och skickas när du är online igen.</string>
+    <string name="weekly_summary">Sammanfattning av veckan på söndagskvällar</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d dag i rad</item>
         <item quantity="other">%1$d dagar i rad</item>
@@ -145,5 +148,13 @@
     <plurals name="streak_days">
         <item quantity="one">%1$d dag i rad med målet nått</item>
         <item quantity="other">%1$d dagar i rad med målet nått</item>
+    </plurals>
+    <plurals name="pending_drinks">
+        <item quantity="one">%1$d dryck väntar på att skickas</item>
+        <item quantity="other">%1$d drycker väntar på att skickas</item>
+    </plurals>
+    <plurals name="sent_pending_message">
+        <item quantity="one">Skickade drycken du loggade utan anslutning</item>
+        <item quantity="other">Skickade de %1$d drycker du loggade utan anslutning</item>
     </plurals>
 </resources>

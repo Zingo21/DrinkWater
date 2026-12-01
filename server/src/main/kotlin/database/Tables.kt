@@ -37,6 +37,9 @@ object DrinkLogs : Table() {
     val drinkId = integer("drink_id").references(Drinks.id)
     val timestamp = long("timestamp")
     val amountMl = integer("amount_ml").default(DEFAULT_AMOUNT_ML)
+
+    /** The app's id for a drink it may send more than once, see [org.erbeenjoyers.drinkwater.api.DrinkLogRequest]. */
+    val clientId = varchar("client_id", 64).nullable()
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -78,5 +81,8 @@ object DeviceTokens : Table() {
 
     /** The app's language (a [org.erbeenjoyers.drinkwater.api.Language] tag) for this device's pushes; null is English. */
     val language = varchar("language", 8).nullable()
+
+    /** Whether the device gets the summary of the week on Sunday evenings ([services.WeeklySummaryService]). */
+    val weeklySummary = bool("weekly_summary").default(true)
     override val primaryKey = PrimaryKey(id)
 }

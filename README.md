@@ -7,11 +7,13 @@ your daily goal, and your friends get a notification when you drink, reach your 
 - **Friends**: invite with a link or QR code, or send and accept friend requests by username; see a leaderboard of
   today's totals and streaks.
 - **Drinks**: water, sparkling water, coffee, tea, milk, juice or soda, logged in one tap or any amount you type in;
-  a daily goal, your streak, and the last 7 or 30 days or the year month by month.
+  a daily goal, your streak, and the last 7 or 30 days or the year month by month. Logged the wrong one? Undo it
+  right in the message. Without a connection the app saves the drink and sends it once it is back online.
 - **Nudges**: remind a friend to drink (at most once every five minutes per friend).
 - **Notifications**: live while the app is open, as push notifications while it is closed.
 - **A home screen widget** on Android: today's water against your goal, and a button that logs a glass.
 - **Reminders** when you haven't logged a drink for a while, only during the hours you choose.
+- **A weekly summary** on Sunday evenings: on how many days you reached your goal, and how much you drank a day.
 - **Dark mode**: follows the phone or computer, or light or dark as picked under Appearance in the account menu.
 - **English and Swedish**, following the phone's or browser's language, push notifications included.
 
@@ -322,6 +324,12 @@ phone and a computer can remind differently.
 
 Both work out the times with the same function, `nextReminder` in `shared`. The native iOS app has no reminders.
 
+The same dialog turns the **weekly summary** on or off (it is on unless turned off). Every device that gets push
+notifications sends that choice and its time zone when it registers, and on Sunday at 19:00 in that time zone the
+server pushes how many of the last seven days, Monday to Sunday, reached the goal and the average a day
+(`services/WeeklySummaryService.kt`). A week with nothing logged gets no summary, and one due while the server was
+down is skipped. It needs push like any other notification: Firebase on Android, web push in the web app.
+
 ## Web app (iPhones without an Apple developer account)
 
 Without a paid Apple developer account the iOS app can't be shared with friends, so iPhones use the
@@ -421,12 +429,12 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | POST 🔒 | `/friends/{friendId}/nudge` | Remind a friend to drink (at most once every five minutes per friend) |
 | GET 🔒 | `/friends/leaderboard` | You and your friends with today's total, goal and streak, most drunk today first. `tz` as for `/me/stats` |
 | GET | `/drinks` | Available drinks |
-| POST 🔒 | `/drink` | Log a drink with an optional `amountMl` (default 250) and `timeZone`; friends get notified, also when it takes you past your daily goal |
+| POST 🔒 | `/drink` | Log a drink with an optional `amountMl` (default 250) and `timeZone`; friends get notified, also when it takes you past your daily goal. A drink sent later, e.g. saved while offline, gives `loggedAt` (epoch ms, up to 30 days back) and a `clientId`, so sending it twice logs it once; friends only hear of it if it is less than an hour old |
 | GET 🔒 | `/me/drinks` | Your own logs, newest first. Optional `from`, `to` (epoch ms) and `limit` |
 | DELETE 🔒 | `/me/drinks/{id}` | Remove one of your logs |
 | GET 🔒 | `/me/stats` | Today's total, daily goal, streak and the last seven days, or the last `days` (up to 366). `tz` is an IANA time zone such as `Europe/Stockholm` (default UTC) |
 | PUT 🔒 | `/me/goal` | Set your daily goal in ml |
-| PUT 🔒 | `/me/devices` | Register this device for push: its FCM token, or a browser's push subscription (`WEB`). Optional `reminders` and `timeZone` make the server push its drink reminders |
+| PUT 🔒 | `/me/devices` | Register this device for push: its FCM token, or a browser's push subscription (`WEB`). Optional `reminders` and `timeZone` make the server push its drink reminders, and `weeklySummary` (default true) the summary on Sunday evenings |
 | GET | `/push/web-key` | The key browsers subscribe to web push with; 404 when web push is off |
 | DELETE 🔒 | `/me/devices/{token}` | Stop pushing to a device, e.g. on log-out |
 | WS 🔒 | `/notifications` | Live notifications as JSON while the app is open |

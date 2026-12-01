@@ -185,12 +185,19 @@ class DrinkWaterApi(
 
     /**
      * Logs a drink for the logged-in user; the server notifies their friends. [timeZone] is the
-     * user's IANA time zone, which decides what counts as "today" for the daily goal.
+     * user's IANA time zone, which decides what counts as "today" for the daily goal. [loggedAt] and [clientId] are
+     * for a drink sent later than it was drunk, see [DrinkLogRequest].
      */
-    suspend fun logDrink(drinkId: Int, amountMl: Int = DEFAULT_AMOUNT_ML, timeZone: String? = null): DrinkLogDto =
+    suspend fun logDrink(
+        drinkId: Int,
+        amountMl: Int = DEFAULT_AMOUNT_ML,
+        timeZone: String? = null,
+        loggedAt: Long? = null,
+        clientId: String? = null,
+    ): DrinkLogDto =
         client.post("/drink") {
             authorize()
-            jsonBody(DrinkLogRequest(drinkId, amountMl, timeZone))
+            jsonBody(DrinkLogRequest(drinkId, amountMl, timeZone, loggedAt, clientId))
         }.result()
 
     /** The logged-in user's own logs, newest first. [from] is inclusive and [to] exclusive, in epoch milliseconds. */
@@ -286,17 +293,19 @@ class DrinkWaterApi(
     /**
      * Makes this device get the logged-in user's push notifications. [deviceToken] comes from Firebase Cloud
      * Messaging, or for [DevicePlatform.WEB] is the browser's push subscription as JSON. With [reminders] the
-     * server also pushes the device's drink reminders, see [DeviceRegistration].
+     * server also pushes the device's drink reminders, and with [weeklySummary] a summary on Sunday evenings, see
+     * [DeviceRegistration].
      */
     suspend fun registerDevice(
         deviceToken: String,
         platform: DevicePlatform,
         reminders: ReminderSettings? = null,
         timeZone: String? = null,
+        weeklySummary: Boolean = true,
     ) {
         client.put("/me/devices") {
             authorize()
-            jsonBody(DeviceRegistration(deviceToken, platform, reminders, timeZone, language?.tag))
+            jsonBody(DeviceRegistration(deviceToken, platform, reminders, timeZone, language?.tag, weeklySummary))
         }.result<Unit>()
     }
 

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.SnackbarDuration
+import androidx.compose.material.SnackbarResult
 import androidx.compose.material.Surface
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
@@ -69,7 +71,14 @@ fun App(
         var serverUrl by remember { mutableStateOf(server.chosenUrl(serverUrls)) }
         // Keyed on the server so that picking another one starts over with a fresh client.
         val viewModel = viewModel(key = serverUrl) {
-            AppViewModel(DrinkWaterApi(serverUrl, language = appLanguage()), SessionStore(settings), ReminderStore(settings), push, reminders)
+            AppViewModel(
+                DrinkWaterApi(serverUrl, language = appLanguage()),
+                SessionStore(settings),
+                ReminderStore(settings),
+                PendingDrinkStore(settings),
+                push,
+                reminders,
+            )
         }
         LaunchedEffect(viewModel, invite) {
             if (invite != null) {
@@ -81,7 +90,12 @@ fun App(
         val version = versionText(appVersion, viewModel.serverVersion)
 
         LaunchedEffect(viewModel) {
-            viewModel.messages.collectLatest { scaffoldState.snackbarHostState.showSnackbar(it) }
+            viewModel.messages.collectLatest { message ->
+                // Longer with a button, so there is time to press it.
+                val duration = if (message.action != null) SnackbarDuration.Long else SnackbarDuration.Short
+                val result = scaffoldState.snackbarHostState.showSnackbar(message.text, message.actionLabel, duration)
+                if (result == SnackbarResult.ActionPerformed) message.action?.invoke()
+            }
         }
 
         // A Surface rather than a background: it also gives the login screen's text the theme's colour, which in the

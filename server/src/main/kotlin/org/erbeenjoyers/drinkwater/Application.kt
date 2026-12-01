@@ -55,6 +55,7 @@ import services.FriendService
 import services.NotificationService
 import services.ReminderService
 import services.UserService
+import services.WeeklySummaryService
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -115,9 +116,11 @@ fun Application.module(config: AppConfig, push: PushSender = PushSender.fromConf
     val friendService = FriendService(db, userService, notificationService)
     val drinkService = DrinkService(db, userService, friendService, notificationService)
 
-    // Runs in the application's scope, so it stops with the server.
+    // These run in the application's scope, so they stop with the server.
     val reminderService = ReminderService(db, deviceService, push)
     launch { reminderService.run() }
+    val weeklySummaryService = WeeklySummaryService(db, deviceService, push)
+    launch { weeklySummaryService.run() }
 
     config.admin?.let { startAdminPanel(it, AdminService(db), userService, notificationService) }
 

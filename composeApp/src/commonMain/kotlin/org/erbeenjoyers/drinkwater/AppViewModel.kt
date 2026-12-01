@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
@@ -27,6 +28,8 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import org.erbeenjoyers.drinkwater.api.AuthResponse
 import org.erbeenjoyers.drinkwater.api.DayTotalDto
 import org.erbeenjoyers.drinkwater.api.DrinkDto
@@ -43,7 +46,11 @@ import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.client.ApiError
 import org.erbeenjoyers.drinkwater.client.DrinkWaterApi
 import org.erbeenjoyers.drinkwater.reminders.nextReminder
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
+
+/** A one-off message for the snackbar, with a button labelled [actionLabel] that runs [action] when given. */
+class Message(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
 
 /** [notice] is news for the user that isn't an error, e.g. that their account was deleted. */
 data class AuthState(val busy: Boolean = false, val error: String? = null, val notice: String? = null)
@@ -54,6 +61,8 @@ data class HomeState(
     val loadError: String? = null,
     /** True while a drink is being sent to the server. */
     val logging: Boolean = false,
+    /** The user's drinks that couldn't be sent yet, oldest first. */
+    val pending: List<PendingDrink> = emptyList(),
 )
 
 data class StatsState(
@@ -110,6 +119,7 @@ class AppViewModel(
     private val api: DrinkWaterApi,
     private val sessions: SessionStore,
     private val reminderStore: ReminderStore,
+    private val pendingDrinks: PendingDrinkStore,
     /** Null on platforms where push notifications aren't set up. */
     private val push: PushRegistration? = null,
     /** Null on platforms that can't remind the user to drink. */
@@ -130,6 +140,8 @@ class AppViewModel(
         private set
     var reminderSettings by mutableStateOf(reminderStore.load())
         private set
+    var weeklySummary by mutableStateOf(reminderStore.loadWeeklySummary())
+        private set
     var account by mutableStateOf(AccountState())
         private set
 
@@ -145,16 +157,19 @@ class AppViewModel(
 
     private val remindersFromServer: Boolean get() = push?.remindersFromServer == true
 
-    private val _messages = Channel<String>(Channel.BUFFERED)
+    /** Whether the server can push this device anything, such as the weekly summary. */
+    val canPush: Boolean get() = push != null
+
+    private val _messages = Channel<Message>(Channel.BUFFERED)
 
     /** See [launchSafely]. Declared before `init`, which already launches coroutines. */
     private val unexpectedErrors = CoroutineExceptionHandler { _, error ->
         println("DrinkWater: unexpected error\n${error.stackTraceToString()}")
-        viewModelScope.launch { _messages.send(getString(Res.string.something_went_wrong)) }
+        viewModelScope.launch { say(getString(Res.string.something_went_wrong)) }
     }
 
     /** One-off messages to show in a snackbar. */
-    val messages: Flow<String> = _messages.receiveAsFlow()
+    val messages: Flow<Message> = _messages.receiveAsFlow()
 
     /** Parent of every coroutine that works with the logged-in user's data, so logging out stops them all. */
     private var sessionJob = newSessionJob()
@@ -170,6 +185,15 @@ class AppViewModel(
     /** An invite the app was opened with, waiting for someone to log in, see [openInvite]. */
     private var pendingInvite: String? = null
 
+    /** Held while [sendPendingDrinks] sends, so that two calls don't send the same drinks at once. */
+    private val sendingPending = Mutex()
+
+    /** The logs of pending drinks sent in this session, by client id, so that undoing one still finds it. */
+    private val sentPending = mutableMapOf<String, Int>()
+
+    /** The next try at sending pending drinks after one didn't get through, see [retryPendingLater]. */
+    private var pendingRetry: Job? = null
+
     init {
         // Not a session coroutine: the version shows on the login screen too.
         launchSafely {
@@ -183,11 +207,13 @@ class AppViewModel(
         sessions.load()?.let { session ->
             api.token = session.token
             user = session.user
+            home = home.copy(pending = pendingDrinks.load().filter { it.userId == session.user.id })
             loadDrinks()
             refreshStats()
             refreshFriends()
             registerForPush()
             refreshTokenIfDue()
+            sendPendingDrinks()
         }
     }
 
@@ -236,14 +262,14 @@ class AppViewModel(
     fun changePassword(currentPassword: String, newPassword: String) = changeAccount {
         sessions.save(api.changePassword(currentPassword, newPassword, keepDevice = registeredPushToken))
         afterOtherSessionsEnded()
-        _messages.send(getString(Res.string.password_changed))
+        say(getString(Res.string.password_changed))
     }
 
     /** For a lost phone, or a password someone else knows; this device carries on with a new token. */
     fun logOutOtherDevices() = changeAccount {
         sessions.save(api.logOutOtherDevices(keepDevice = registeredPushToken))
         afterOtherSessionsEnded()
-        _messages.send(getString(Res.string.others_logged_out))
+        say(getString(Res.string.others_logged_out))
     }
 
     /**
@@ -259,6 +285,9 @@ class AppViewModel(
         api.deleteAccount(password)
         // The server has already forgotten this device's push token along with the account.
         registeredPushToken = null
+        // And there is no account left to send them to.
+        val userId = user?.id
+        pendingDrinks.save(pendingDrinks.load().filterNot { it.userId == userId })
         endSession()
         auth = AuthState(notice = getString(Res.string.account_deleted))
     }
@@ -271,6 +300,8 @@ class AppViewModel(
         api.token = null
         user = null
         lastTokenRefresh = null
+        sentPending.clear()
+        pendingRetry = null
         home = HomeState()
         stats = StatsState()
         friends = FriendsState()
@@ -279,18 +310,21 @@ class AppViewModel(
         planReminder()
     }
 
-    fun changeReminderSettings(settings: ReminderSettings) {
+    fun changeReminderSettings(settings: ReminderSettings, weeklySummary: Boolean = this.weeklySummary) {
         reminderStore.save(settings)
         reminderSettings = settings
+        val summaryChanged = weeklySummary != this.weeklySummary
+        reminderStore.saveWeeklySummary(weeklySummary)
+        this.weeklySummary = weeklySummary
         planReminder()
         // Without push permission yet there is no token, and the settings go along once there is one.
-        if (remindersFromServer) registerForPush()
+        if (remindersFromServer || summaryChanged) registerForPush()
     }
 
     /** The user turned reminders on, but this device may not show notifications, so they can't arrive. */
     fun notificationsDenied() {
         launchInSession {
-            _messages.send(getString(Res.string.reminders_need_notifications))
+            say(getString(Res.string.reminders_need_notifications))
         }
     }
 
@@ -308,28 +342,116 @@ class AppViewModel(
         }
     }
 
+    /**
+     * Logs a drink, with an undo button in the message. Without a connection to the server it is saved on the device
+     * instead and sent later, see [sendPendingDrinks]; an answer from the server, such as an error, is final.
+     */
     fun logDrink(drink: DrinkDto, amountMl: Int) {
+        val user = user ?: return
         if (home.logging) return
         home = home.copy(logging = true)
+        val name = drinkName(drink.name, appLanguage())
+        val clientId = newClientId()
+        val loggedAt = Clock.System.now().toEpochMilliseconds()
         launchInSession {
             try {
-                val log = api.logDrink(drink.id, amountMl, timeZone())
-                _messages.send(
-                    if (log.goalReached) {
-                        getString(Res.string.goal_reached_message)
-                    } else {
-                        getString(Res.string.logged_message, amountMl, drinkName(drink.name, appLanguage()))
-                    },
-                )
+                val log = api.logDrink(drink.id, amountMl, timeZone(), clientId = clientId)
+                val text = if (log.goalReached) {
+                    getString(Res.string.goal_reached_message)
+                } else {
+                    getString(Res.string.logged_message, amountMl, name)
+                }
+                say(text, undo = { undoLog(log.id, amountMl, name) })
                 refreshStats()
                 refreshFriends()
+                // The server is there, so whatever waited for it can go too.
+                sendPendingDrinks()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                if (!expireSessionIfUnauthorized(e)) _messages.send(e.userMessage())
+                if (e is ApiError) {
+                    if (!expireSessionIfUnauthorized(e)) say(e.userMessage())
+                } else {
+                    // The request may still have arrived; the client id keeps that from logging it twice.
+                    savePending(pendingDrinks.load() + PendingDrink(clientId, user.id, drink.id, drink.name, amountMl, loggedAt, timeZone()))
+                    say(getString(Res.string.saved_offline_message, amountMl, name), undo = { undoPending(clientId, amountMl, name) })
+                    retryPendingLater()
+                }
             } finally {
                 home = home.copy(logging = false)
             }
         }
+    }
+
+    private fun undoLog(logId: Int, amountMl: Int, name: String) = changeStats {
+        api.deleteDrinkLog(logId)
+        getString(Res.string.removed_logged_message, amountMl, name)
+    }
+
+    /** Takes back a drink saved without a connection, or if it has been sent meanwhile, its log. */
+    private fun undoPending(clientId: String, amountMl: Int, name: String) {
+        val sent = sentPending[clientId]
+        if (sent != null) return undoLog(sent, amountMl, name)
+        savePending(pendingDrinks.load().filterNot { it.clientId == clientId })
+        launchInSession { say(getString(Res.string.removed_logged_message, amountMl, name)) }
+    }
+
+    /**
+     * Sends the logged-in user's drinks that were saved without a connection, oldest first, until one doesn't get
+     * through. Called whenever the server is likely there again: on start and login, when the app comes back on screen,
+     * after a drink got through, and when the live connection comes back.
+     */
+    private fun sendPendingDrinks() {
+        val userId = user?.id ?: return
+        if (pendingDrinks.load().none { it.userId == userId }) return
+        launchInSession {
+            if (!sendingPending.tryLock()) return@launchInSession
+            try {
+                var sent = 0
+                for (drink in pendingDrinks.load().filter { it.userId == userId }) {
+                    try {
+                        val log = api.logDrink(drink.drinkId, drink.amountMl, drink.timeZone, drink.loggedAt, drink.clientId)
+                        sentPending[drink.clientId] = log.id
+                        sent++
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        if (e is ApiError && expireSessionIfUnauthorized(e)) return@launchInSession
+                        // Still offline, or the server is struggling or busy: next time.
+                        if (e !is ApiError || e.status.value >= 500 || e.status == HttpStatusCode.TooManyRequests) {
+                            retryPendingLater()
+                            break
+                        }
+                        // Refused for good, e.g. too old by now: sending it again won't help.
+                        say(e.userMessage())
+                    }
+                    savePending(pendingDrinks.load().filterNot { it.clientId == drink.clientId })
+                }
+                if (sent > 0) {
+                    say(getPluralString(Res.plurals.sent_pending_message, sent, sent))
+                    refreshStats()
+                    refreshFriends()
+                }
+            } finally {
+                sendingPending.unlock()
+            }
+        }
+    }
+
+    /**
+     * Tries again in a while. The other occasions for sending can all pass by while the phone is offline (the live
+     * connection, say, can outlast a short loss of network), so this keeps trying for as long as drinks are waiting.
+     */
+    private fun retryPendingLater() {
+        if (pendingRetry?.isActive == true) return
+        pendingRetry = launchInSession {
+            delay(PENDING_RETRY_DELAY)
+            sendPendingDrinks()
+        }
+    }
+
+    /** Stores [drinks] as the pending ones and shows the logged-in user's. */
+    private fun savePending(drinks: List<PendingDrink>) {
+        pendingDrinks.save(drinks)
+        home = home.copy(pending = drinks.filter { it.userId == user?.id })
     }
 
     fun refreshStats() {
@@ -367,7 +489,7 @@ class AppViewModel(
                 if (stats.range == range) stats = stats.copy(history = days)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                if (!expireSessionIfUnauthorized(e)) _messages.send(e.userMessage())
+                if (!expireSessionIfUnauthorized(e)) say(e.userMessage())
             }
         }
     }
@@ -434,11 +556,11 @@ class AppViewModel(
         launchInSession {
             try {
                 val friend = api.acceptInvite(code)
-                _messages.send(getString(Res.string.now_friends_message, friend.username))
+                say(getString(Res.string.now_friends_message, friend.username))
                 refreshFriends()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                if (!expireSessionIfUnauthorized(e)) _messages.send(e.userMessage())
+                if (!expireSessionIfUnauthorized(e)) say(e.userMessage())
             }
         }
     }
@@ -481,9 +603,10 @@ class AppViewModel(
      */
     fun startListening() {
         if (listening?.isActive == true) return
-        // The app is back on screen, possibly on a new day.
+        // The app is back on screen, possibly on a new day, or with a connection again.
         refreshStats()
         refreshTokenIfDue()
+        sendPendingDrinks()
         listening = launchInSession {
             var retryDelay = INITIAL_RETRY_DELAY
             while (true) {
@@ -493,6 +616,7 @@ class AppViewModel(
                         feed = feed.copy(connected = true)
                         // Catches up on anything that changed while disconnected, and notices an expired token.
                         refreshFriends()
+                        sendPendingDrinks()
                     }).collect(::onNotification)
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
@@ -518,7 +642,7 @@ class AppViewModel(
         val item = FeedItem(nextFeedId++, notification, Clock.System.now())
         feed = feed.copy(items = (listOf(item) + feed.items).take(MAX_FEED_ITEMS))
         refreshFriends()
-        _messages.send(notification.describe(appLanguage()))
+        say(notification.describe(appLanguage()))
     }
 
     private fun authenticate(request: suspend () -> AuthResponse) {
@@ -529,12 +653,14 @@ class AppViewModel(
                 val session = request()
                 sessions.save(session)
                 user = session.user
+                home = home.copy(pending = pendingDrinks.load().filter { it.userId == session.user.id })
                 lastTokenRefresh = Clock.System.now()
                 loadDrinks()
                 refreshStats()
                 refreshFriends()
                 registerForPush()
                 acceptPendingInvite()
+                sendPendingDrinks()
                 AuthState()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -568,11 +694,11 @@ class AppViewModel(
         friends = friends.copy(working = true)
         launchInSession {
             try {
-                change()?.let { _messages.send(it) }
+                change()?.let { say(it) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (expireSessionIfUnauthorized(e)) return@launchInSession
-                _messages.send(e.userMessage())
+                say(e.userMessage())
             } finally {
                 friends = friends.copy(working = false)
             }
@@ -587,11 +713,11 @@ class AppViewModel(
         stats = stats.copy(working = true)
         launchInSession {
             try {
-                _messages.send(change())
+                say(change())
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (expireSessionIfUnauthorized(e)) return@launchInSession
-                _messages.send(e.userMessage())
+                say(e.userMessage())
             } finally {
                 stats = stats.copy(working = false)
             }
@@ -617,6 +743,7 @@ class AppViewModel(
                     push.platform,
                     reminders = reminderSettings.takeIf { push.remindersFromServer },
                     timeZone = timeZone(),
+                    weeklySummary = weeklySummary,
                 )
                 registeredPushToken = token
             } catch (e: Exception) {
@@ -698,6 +825,13 @@ class AppViewModel(
         else -> getString(Res.string.server_unreachable)
     }
 
+    private suspend fun say(text: String, undo: (() -> Unit)? = null) {
+        _messages.send(Message(text, if (undo != null) getString(Res.string.undo) else null, undo))
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    private fun newClientId(): String = Uuid.random().toString()
+
     private fun newSessionJob(): Job = SupervisorJob(viewModelScope.coroutineContext.job)
 
     private fun launchInSession(block: suspend () -> Unit): Job = launchSafely(sessionJob) { block() }
@@ -716,6 +850,7 @@ class AppViewModel(
     private companion object {
         val INITIAL_RETRY_DELAY = 1.seconds
         val MAX_RETRY_DELAY = 30.seconds
+        val PENDING_RETRY_DELAY = 30.seconds
         const val MAX_FEED_ITEMS = 100
         const val RECENT_DRINKS = 30
         val TOKEN_REFRESH_INTERVAL = 1.days

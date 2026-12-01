@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.AlertDialog
+import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Switch
 import androidx.compose.material.Text
@@ -27,10 +28,19 @@ import org.erbeenjoyers.drinkwater.api.REMINDER_INTERVALS_MINUTES
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
 import org.jetbrains.compose.resources.stringResource
 
-/** Lets the user turn their own drink reminders on and choose when they come. */
+/**
+ * Lets the user turn their own drink reminders on and choose when they come, and, when [weeklySummary] is given (where
+ * the server can push this device), turn the Sunday summary of the week on or off.
+ */
 @Composable
-fun RemindersDialog(current: ReminderSettings, onSave: (ReminderSettings) -> Unit, onDismiss: () -> Unit) {
+fun RemindersDialog(
+    current: ReminderSettings,
+    onSave: (ReminderSettings, weeklySummary: Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    weeklySummary: Boolean? = null,
+) {
     var settings by remember { mutableStateOf(current) }
+    var summary by remember { mutableStateOf(weeklySummary ?: false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -71,10 +81,19 @@ fun RemindersDialog(current: ReminderSettings, onSave: (ReminderSettings) -> Uni
                         style = MaterialTheme.typography.caption,
                     )
                 }
+                if (weeklySummary != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Divider()
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.weekly_summary), modifier = Modifier.weight(1f))
+                        Switch(checked = summary, onCheckedChange = { summary = it })
+                    }
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(settings) }) { Text(stringResource(Res.string.save)) }
+            TextButton(onClick = { onSave(settings, summary) }) { Text(stringResource(Res.string.save)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }

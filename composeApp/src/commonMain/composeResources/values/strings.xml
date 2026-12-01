@@ -138,6 +138,9 @@
     <string name="session_expired">Your session has expired. Please log in again.</string>
     <string name="server_unreachable">Could not reach the server. Check your connection and try again.</string>
     <string name="too_many_attempts">Too many attempts. Wait a minute and try again.</string>
+    <string name="undo">Undo</string>
+    <string name="saved_offline_message">No connection. %1$d ml %2$s is saved and sent once you are online.</string>
+    <string name="weekly_summary">Summary of the week on Sunday evenings</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
@@ -145,5 +148,13 @@
     <plurals name="streak_days">
         <item quantity="one">%1$d day in a row with your goal reached</item>
         <item quantity="other">%1$d days in a row with your goal reached</item>
+    </plurals>
+    <plurals name="pending_drinks">
+        <item quantity="one">%1$d drink waiting to be sent</item>
+        <item quantity="other">%1$d drinks waiting to be sent</item>
+    </plurals>
+    <plurals name="sent_pending_message">
+        <item quantity="one">Sent the drink you logged without a connection</item>
+        <item quantity="other">Sent the %1$d drinks you logged without a connection</item>
     </plurals>
 </resources>
