@@ -51,7 +51,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import drinkwater.composeapp.generated.resources.*
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.erbeenjoyers.drinkwater.HomeState
+import org.erbeenjoyers.drinkwater.PendingDrink
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.MAX_AMOUNT_ML
@@ -61,6 +65,7 @@ import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.appLanguage
 import org.erbeenjoyers.drinkwater.muted
 import org.erbeenjoyers.drinkwater.shallow
+import org.erbeenjoyers.drinkwater.totalOn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -125,7 +130,7 @@ private fun ColumnScope.DrinkPicker(
     val amountMl = if (amountChoice == CUSTOM) customAmountMl ?: DEFAULT_AMOUNT_ML else amountChoice
     val selected = state.drinks.firstOrNull { it.id == selectedId } ?: state.drinks.first()
 
-    Today(stats, Modifier.fillMaxWidth().weight(1f))
+    Today(stats, state.pending, Modifier.fillMaxWidth().weight(1f))
     Spacer(Modifier.height(16.dp))
 
     // With a single drink there is nothing to choose between, so only the amounts are shown.
@@ -206,7 +211,11 @@ private fun ColumnScope.DrinkPicker(
 
 /** Today's water in the tank, with the number in it; an empty tank until the stats have loaded. */
 @Composable
-private fun Today(stats: StatsDto?, modifier: Modifier) {
+private fun Today(serverStats: StatsDto?, pending: List<PendingDrink>, modifier: Modifier) {
+    // What hasn't reached the server yet counts as drunk here, like it will once it has been sent.
+    val zone = TimeZone.currentSystemDefault()
+    val pendingToday = pending.totalOn(Clock.System.now().toLocalDateTime(zone).date, zone)
+    val stats = serverStats?.let { it.copy(todayMl = it.todayMl + pendingToday) }
     val level = if (stats == null) 0f else stats.todayMl.toFloat() / stats.goalMl
     WaterTank(level, modifier.heightIn(min = 220.dp)) { onWater ->
         if (stats == null) return@WaterTank
@@ -238,6 +247,14 @@ private fun Today(stats: StatsDto?, modifier: Modifier) {
                 stats.streakDays,
                 text = pluralStringResource(Res.plurals.days_in_a_row, stats.streakDays, stats.streakDays),
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
+            )
+        }
+        if (pending.isNotEmpty()) {
+            Text(
+                pluralStringResource(Res.plurals.pending_drinks, pending.size, pending.size),
+                style = MaterialTheme.typography.caption,
+                color = soft,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
             )
         }
     }

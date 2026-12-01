@@ -17,6 +17,13 @@ class ReminderStore(private val settings: Settings) {
         )
     }
 
+    /** Whether the server should push this device a summary of the week on Sunday evenings. On unless turned off. */
+    fun loadWeeklySummary(): Boolean = settings.getBoolean(WEEKLY_SUMMARY, true)
+
+    fun saveWeeklySummary(on: Boolean) {
+        settings.putBoolean(WEEKLY_SUMMARY, on)
+    }
+
     fun save(reminders: ReminderSettings) {
         settings.putBoolean(ENABLED, reminders.enabled)
         settings.putInt(INTERVAL, reminders.intervalMinutes)
@@ -29,6 +36,7 @@ class ReminderStore(private val settings: Settings) {
         const val INTERVAL = "reminders.intervalMinutes"
         const val START_HOUR = "reminders.startHour"
         const val END_HOUR = "reminders.endHour"
+        const val WEEKLY_SUMMARY = "weeklySummary"
     }
 }
 

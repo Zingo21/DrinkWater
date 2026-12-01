@@ -100,7 +100,9 @@ summarized for push via `describe()`.
   rest through `FcmPushSender`, each `NoPush` when unconfigured. `ReminderService` runs a loop in the application
 scope that each minute pushes the reminders of devices that registered reminder settings (the web app's),
 computing due times with the shared `nextReminder` (`shared/.../reminders/`), the same function Android schedules with;
-it stores nothing about sent reminders, it checks whether one fell between the previous check and now. Web subscriptions must point at a known push service
+it stores nothing about sent reminders, it checks whether one fell between the previous check and now.
+`WeeklySummaryService` works the same way for the summary of the week, pushed on Sunday at 19:00 in each device's time
+zone to devices that registered with `weeklySummary` (all platforms with push send it, with their time zone). Web subscriptions must point at a known push service
   (`WebPushSubscription.parse`), or the server could be made to post anywhere. Nudge rate limiting, and the cooldown on friend request notifications (so a stranger can't send, cancel and resend to flood someone), is in memory in `FriendService` (`PairCooldown`).
 - **Invites:** `Users.inviteCode` (128 random bits, base64url, made on first `GET /me/invite`, replaced by
   `/me/invite/reset`); `FriendService.acceptInvite` makes the two friends with no request, accepting one that is pending
@@ -138,6 +140,11 @@ Every view model coroutine starts through `launchSafely`, whose handler prints t
 went wrong" instead of letting it reach the platform's last resort, which on the web stops Compose (a white page).
 Code catches `Exception` for expected failures; the shared client turns transport failures that aren't one (a browser's
 failed fetch is a `kotlin.Error`) into `ServerUnreachable`, so those are caught too.
+Snackbar messages are `Message`s, which can carry a button; a logged drink's has Undo. A drink that fails to send for
+any reason but an answer from the server (not an `ApiError`) goes into `PendingDrinkStore` with its time and a random
+`clientId`, counts on the drink screen meanwhile, and `sendPendingDrinks` sends it later (on start, back on screen, after
+a drink got through, when the WebSocket reconnects, and every 30 seconds while any wait); the server logs a `clientId`
+once (`DrinkLogs.clientId`) and only notifies friends of drinks less than an hour old.
 Platform pieces are injected as interfaces from `MainActivity` / `MainViewController`: `PushRegistration`,
 `ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (on Android `EncryptedSettings` over plain
 SharedPreferences, each value AES-GCM-encrypted with a Keystore key, see `androidApp/.../SecureSettings.kt`, which moves

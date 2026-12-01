@@ -12,6 +12,8 @@ import org.erbeenjoyers.drinkwater.api.DrinkLogEntryDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogRequest
 import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
 import org.erbeenjoyers.drinkwater.api.MAX_AMOUNT_ML
+import org.erbeenjoyers.drinkwater.api.MAX_CLIENT_ID_LENGTH
+import org.erbeenjoyers.drinkwater.api.MAX_LOG_DELAY_DAYS
 import org.erbeenjoyers.drinkwater.api.Notification
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import org.jetbrains.exposed.v1.core.*
@@ -27,23 +29,48 @@ class DrinkService(
         Drinks.selectAll().orderBy(Drinks.id).map { DrinkDto(it[Drinks.id], it[Drinks.name]) }
     }
 
-    /** Logs a drink for [userId] and notifies that user's friends. */
+    /**
+     * Logs a drink for [userId] and notifies that user's friends, unless it was drunk a while ago and is only arriving
+     * now (see [DrinkLogRequest.loggedAt]): "Anna drank" is news when it happens, not when her phone is back online.
+     * A [DrinkLogRequest.clientId] that is already logged gives back that log without logging it again.
+     */
     suspend fun logDrink(userId: Int, request: DrinkLogRequest): DrinkLogDto {
         if (request.amountMl !in 1..MAX_AMOUNT_ML) {
             throw ApiException(HttpStatusCode.BadRequest, "Amount must be between 1 and $MAX_AMOUNT_ML ml", swedish = "Mängden måste vara mellan 1 och $MAX_AMOUNT_ML ml")
         }
+        val clientId = request.clientId
+        if (clientId != null && (clientId.isBlank() || clientId.length > MAX_CLIENT_ID_LENGTH)) {
+            throw ApiException(HttpStatusCode.BadRequest, "Invalid client id")
+        }
         val zone = parseTimeZone(request.timeZone)
-        val timestamp = System.currentTimeMillis()
-        val today = Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate()
+        val now = System.currentTimeMillis()
+        val timestamp = loggedAt(request.loggedAt, now)
+        val day = Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate()
 
-        val (drink, goalMl, log) = db.query {
+        val logged = db.query {
+            if (clientId != null) {
+                val existing = DrinkLogs.selectAll()
+                    .where { (DrinkLogs.userId eq userId) and (DrinkLogs.clientId eq clientId) }
+                    .singleOrNull()
+                if (existing != null) {
+                    val log = DrinkLogDto(
+                        existing[DrinkLogs.id], userId, existing[DrinkLogs.drinkId], existing[DrinkLogs.timestamp], existing[DrinkLogs.amountMl],
+                    )
+                    return@query Logged(log, drink = null, goalMl = 0)
+                }
+            }
             val drink = Drinks.selectAll().where { Drinks.id eq request.drinkId }.singleOrNull()
                 ?.let { DrinkDto(it[Drinks.id], it[Drinks.name]) }
                 ?: throw ApiException(HttpStatusCode.NotFound, "Drink not found", swedish = "Drycken finns inte")
             val goalMl = dailyGoal(userId)
+            // The whole day the drink belongs to, which for one sent later may already have later drinks.
             val total = DrinkLogs.amountMl.sum()
             val before = DrinkLogs.select(total)
-                .where { (DrinkLogs.userId eq userId) and (DrinkLogs.timestamp greaterEq startOfDayMillis(today, zone)) }
+                .where {
+                    (DrinkLogs.userId eq userId) and
+                        (DrinkLogs.timestamp greaterEq startOfDayMillis(day, zone)) and
+                        (DrinkLogs.timestamp less startOfDayMillis(day.plusDays(1), zone))
+                }
                 .single()[total] ?: 0
 
             val id = DrinkLogs.insert {
@@ -51,20 +78,35 @@ class DrinkService(
                 it[drinkId] = request.drinkId
                 it[DrinkLogs.timestamp] = timestamp
                 it[amountMl] = request.amountMl
+                it[DrinkLogs.clientId] = clientId
             } get DrinkLogs.id
             val goalReached = before < goalMl && before + request.amountMl >= goalMl
-            Triple(drink, goalMl, DrinkLogDto(id, userId, request.drinkId, timestamp, request.amountMl, goalReached))
+            Logged(DrinkLogDto(id, userId, request.drinkId, timestamp, request.amountMl, goalReached), drink, goalMl)
         }
 
+        val log = logged.log
         val user = users.findById(userId)
-        if (user != null) {
+        if (logged.drink != null && user != null && now - timestamp <= NEWS_WINDOW_MILLIS) {
             val friendIds = friends.friendIds(userId)
-            notifications.sendToAll(friendIds, Notification.FriendDrank(user, drink, timestamp, request.amountMl))
+            notifications.sendToAll(friendIds, Notification.FriendDrank(user, logged.drink, timestamp, request.amountMl))
             if (log.goalReached) {
-                notifications.sendToAll(friendIds, Notification.FriendReachedGoal(user, goalMl))
+                notifications.sendToAll(friendIds, Notification.FriendReachedGoal(user, logged.goalMl))
             }
         }
         return log
+    }
+
+    /** What [logDrink] stored, or found already stored ([drink] null then). */
+    private class Logged(val log: DrinkLogDto, val drink: DrinkDto?, val goalMl: Int)
+
+    /** When a drink was drunk: [requested], if it is a time the app may still send (see [DrinkLogRequest]), or [now]. */
+    private fun loggedAt(requested: Long?, now: Long): Long {
+        if (requested == null) return now
+        if (requested < now - MAX_LOG_DELAY_DAYS * MILLIS_PER_DAY) {
+            throw ApiException(HttpStatusCode.BadRequest, "Too long ago to log", swedish = "För länge sedan för att loggas")
+        }
+        // A phone's clock can be a little ahead of the server's.
+        return requested.coerceAtMost(now)
     }
 
     /** [userId]'s own logs, newest first. [from] is inclusive and [to] exclusive, both in epoch milliseconds. */
@@ -143,4 +185,11 @@ class DrinkService(
     @Suppress("UnusedReceiverParameter")
     private fun JdbcTransaction.dailyGoal(userId: Int): Int =
         Users.select(Users.dailyGoalMl).where { Users.id eq userId }.single()[Users.dailyGoalMl]
+
+    private companion object {
+        const val MILLIS_PER_DAY = 24 * 60 * 60 * 1000L
+
+        /** How old a drink can be and still be news for the user's friends. */
+        const val NEWS_WINDOW_MILLIS = 60 * 60 * 1000L
+    }
 }

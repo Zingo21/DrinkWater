@@ -20,13 +20,25 @@ data class DrinkDto(val id: Int, val name: String)
 /**
  * [timeZone] is the user's IANA time zone, e.g. `Europe/Stockholm`. The server uses it to decide
  * what counts as "today" when checking the daily goal; without it days follow UTC.
+ *
+ * [loggedAt] (epoch milliseconds) is when it was drunk, for a drink the app saved while it couldn't reach the server
+ * and sends now; without it, it is now. [clientId] is the app's own id for the drink, so that sending it again,
+ * after an answer that got lost on the way, doesn't log it twice: the server answers with the drink it already has.
  */
 @Serializable
 data class DrinkLogRequest(
     val drinkId: Int,
     val amountMl: Int = DEFAULT_AMOUNT_ML,
     val timeZone: String? = null,
+    val loggedAt: Long? = null,
+    val clientId: String? = null,
 )
+
+/** How long after a drink the app may still send it, see [DrinkLogRequest.loggedAt]. */
+const val MAX_LOG_DELAY_DAYS = 30
+
+/** The longest [DrinkLogRequest.clientId]. */
+const val MAX_CLIENT_ID_LENGTH = 64
 
 /** [goalReached] is true when this drink took the user's total for today past their daily goal. */
 @Serializable

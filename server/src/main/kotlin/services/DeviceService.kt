@@ -42,6 +42,7 @@ class DeviceService(private val db: Db) {
             row[DeviceTokens.reminderEndHour] = reminders?.endHour ?: ReminderSettings().endHour
             row[DeviceTokens.timeZone] = timeZone
             row[DeviceTokens.language] = registration.language?.let { Language.of(it).tag }
+            row[DeviceTokens.weeklySummary] = registration.weeklySummary
         }
         db.query {
             val updated = DeviceTokens.update({ DeviceTokens.token eq token }) { fill(it) }

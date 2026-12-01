@@ -47,6 +47,7 @@ import org.erbeenjoyers.drinkwater.AppViewModel
 import org.erbeenjoyers.drinkwater.NotificationPrompt
 import org.erbeenjoyers.drinkwater.ThemeChoice
 import org.erbeenjoyers.drinkwater.api.UserDto
+import org.erbeenjoyers.drinkwater.invertedWater
 import org.erbeenjoyers.drinkwater.muted
 import org.erbeenjoyers.drinkwater.shallow
 import org.jetbrains.compose.resources.StringResource
@@ -115,7 +116,7 @@ fun MainScreen(
                     data,
                     backgroundColor = MaterialTheme.colors.onBackground,
                     contentColor = MaterialTheme.colors.background,
-                    actionColor = MaterialTheme.colors.primary,
+                    actionColor = MaterialTheme.colors.invertedWater,
                     shape = MaterialTheme.shapes.small,
                     elevation = 0.dp,
                 )
@@ -273,8 +274,10 @@ fun MainScreen(
     if (editingReminders) {
         RemindersDialog(
             current = viewModel.reminderSettings,
-            onSave = { settings ->
-                viewModel.changeReminderSettings(settings)
+            // Only where the server can push this device anything.
+            weeklySummary = viewModel.weeklySummary.takeIf { viewModel.canPush },
+            onSave = { settings, weeklySummary ->
+                viewModel.changeReminderSettings(settings, weeklySummary)
                 if (settings.enabled) {
                     onRemindersEnabled()
                     // Browsers: the reminders are pushes, so they need the permission the banner asks for. Asking
