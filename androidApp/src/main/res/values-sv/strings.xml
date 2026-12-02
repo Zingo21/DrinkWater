@@ -7,4 +7,8 @@
     <string name="widget_log_water">+ %1$d ml vatten</string>
     <string name="widget_log_in">Logga in i DrinkWater för att se din dag här.</string>
     <string name="widget_unreachable">Kunde inte nå servern. Tryck för att försöka igen.</string>
+    <plurals name="widget_pending">
+        <item quantity="one">%1$d dryck väntar på att skickas</item>
+        <item quantity="other">%1$d drycker väntar på att skickas</item>
+    </plurals>
 </resources>

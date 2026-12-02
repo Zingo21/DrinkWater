@@ -40,7 +40,10 @@ const val MAX_LOG_DELAY_DAYS = 30
 /** The longest [DrinkLogRequest.clientId]. */
 const val MAX_CLIENT_ID_LENGTH = 64
 
-/** [goalReached] is true when this drink took the user's total for today past their daily goal. */
+/**
+ * [goalReached] is true when this drink took the user's total for today past their daily goal, and [streakDays] is then
+ * the streak it made (see [StatsDto.streakDays]), e.g. to celebrate one of the [STREAK_MILESTONES].
+ */
 @Serializable
 data class DrinkLogDto(
     val id: Int,
@@ -49,7 +52,11 @@ data class DrinkLogDto(
     val timestamp: Long,
     val amountMl: Int = DEFAULT_AMOUNT_ML,
     val goalReached: Boolean = false,
+    val streakDays: Int = 0,
 )
+
+/** Streaks that earn a badge, in days. Reaching one tells the user's friends. */
+val STREAK_MILESTONES = listOf(7, 30, 100, 365)
 
 /** One row of the user's own drink history. */
 @Serializable
@@ -70,6 +77,8 @@ data class StatsDto(
     val todayMl: Int,
     val streakDays: Int,
     val days: List<DayTotalDto>,
+    /** The longest streak the user has had, for the badges they have earned ([STREAK_MILESTONES]). */
+    val bestStreakDays: Int = 0,
 )
 
 @Serializable

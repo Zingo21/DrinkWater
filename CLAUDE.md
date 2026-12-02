@@ -144,7 +144,12 @@ Snackbar messages are `Message`s, which can carry a button; a logged drink's has
 any reason but an answer from the server (not an `ApiError`) goes into `PendingDrinkStore` with its time and a random
 `clientId`, counts on the drink screen meanwhile, and `sendPendingDrinks` sends it later (on start, back on screen, after
 a drink got through, when the WebSocket reconnects, and every 30 seconds while any wait); the server logs a `clientId`
-once (`DrinkLogs.clientId`) and only notifies friends of drinks less than an hour old.
+once (`DrinkLogs.clientId`) and only notifies friends of drinks less than an hour old. `PendingDrinkStore.send` does the
+sending for both the app and the widget, which share the store.
+**Badges:** a drink that reaches today's goal returns the streak it made (`DrinkLogDto.streakDays`); one of
+`STREAK_MILESTONES` (7, 30, 100, 365) notifies friends (`Notification.FriendStreak`) and gets its own message in the app.
+`StatsDto.bestStreakDays`, which the stats screen's badges show, is the longest run in the logs read or
+`Users.bestStreakDays`, whichever is longer; the latter is kept when a goal is reached, so a badge stays earned.
 Platform pieces are injected as interfaces from `MainActivity` / `MainViewController`: `PushRegistration`,
 `ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (on Android `EncryptedSettings` over plain
 SharedPreferences, each value AES-GCM-encrypted with a Keystore key, see `androidApp/.../SecureSettings.kt`, which moves
@@ -153,7 +158,8 @@ screen's last amount option, which the user types in).
 The Android home screen widget
 (`androidApp/.../DrinkWidget.kt`, Jetpack Glance) reads the same secure settings for the session and server
 (`ServerConfig.chosenUrl`), logs water through `DrinkWaterApi` and reschedules the reminder like `AppViewModel`; it
-refreshes every half hour and when `MainActivity` stops.
+refreshes every half hour and when `MainActivity` stops. Offline it puts the glass in `PendingDrinkStore` (it remembers
+the server's first drink, water, for that) and sends what waits on its next update.
 
 **Theme.** `Theme.kt`: `DrinkWaterTheme` picks the app's light or dark palette from the `ThemeChoice` in `ThemeStore`
 (device setting by default, `isSystemInDarkTheme`), chosen under Appearance in the account menu. Water blue is the one

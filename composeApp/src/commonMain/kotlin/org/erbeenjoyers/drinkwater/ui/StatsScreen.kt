@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +64,7 @@ import org.erbeenjoyers.drinkwater.api.DayTotalDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogEntryDto
 import org.erbeenjoyers.drinkwater.api.MAX_DAILY_GOAL_ML
 import org.erbeenjoyers.drinkwater.api.MIN_DAILY_GOAL_ML
+import org.erbeenjoyers.drinkwater.api.STREAK_MILESTONES
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.appLanguage
@@ -106,6 +108,11 @@ fun StatsScreen(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
         item(key = "today") {
             Today(stats, onChangeGoal = { editingGoal = true })
+        }
+
+        item(key = "badges") {
+            SectionTitle(stringResource(Res.string.badges))
+            Badges(stats)
         }
 
         item(key = "history") {
@@ -176,6 +183,53 @@ private fun Today(stats: StatsDto, onChangeGoal: () -> Unit) {
                 style = MaterialTheme.typography.body1,
             )
         }
+    }
+}
+
+/**
+ * The streak badges ([STREAK_MILESTONES]), the earned ones in the sun's colour like the streak itself, and how far
+ * the current streak is from the next one.
+ */
+@Composable
+private fun Badges(stats: StatsDto) {
+    val colors = MaterialTheme.colors
+    RowGroup {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp)) {
+            STREAK_MILESTONES.forEach { days ->
+                val earned = stats.bestStreakDays >= days
+                val label = pluralStringResource(Res.plurals.badge_days, days, days)
+                val description = stringResource(if (earned) Res.string.badge_earned else Res.string.badge_not_yet, label)
+                Column(
+                    Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).background(if (earned) colors.sun.copy(alpha = 0.18f) else colors.shallow),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = if (earned) colors.sun else colors.muted.copy(alpha = 0.4f),
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(label, style = MaterialTheme.typography.body2, color = if (earned) colors.onSurface else colors.muted)
+                }
+            }
+        }
+        val next = STREAK_MILESTONES.firstOrNull { it > stats.bestStreakDays }
+        Text(
+            if (next == null) {
+                stringResource(Res.string.all_badges)
+            } else {
+                pluralStringResource(Res.plurals.next_badge, next - stats.streakDays, next - stats.streakDays, next)
+            },
+            style = MaterialTheme.typography.body2,
+            color = colors.muted,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+        )
     }
 }
 

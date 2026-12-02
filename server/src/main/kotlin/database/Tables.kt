@@ -13,6 +13,11 @@ object Users : Table() {
     val createdAt = long("created_at")
     val dailyGoalMl = integer("daily_goal_ml").default(DEFAULT_DAILY_GOAL_ML)
     /**
+     * The longest streak the user has had, kept so that a badge stays earned once the streak is older than the stats
+     * look back ([services.STREAK_LOOKBACK_DAYS]) or the goal was raised since.
+     */
+    val bestStreakDays = integer("best_streak_days").default(0)
+    /**
      * Goes up by one each time the password changes. Tokens carry the version they were issued
      * for and are rejected once it moves on, so a new password logs the account out everywhere else.
      */

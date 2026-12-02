@@ -55,6 +55,16 @@ class StatsTest {
     }
 
     @Test
+    fun `the best streak is the longest run, also one that is over`() {
+        // Four days in a row a week ago, then a miss, then two days ending yesterday.
+        val logs = (7L downTo 4L).map { log(it, 10, 1000) } + log(2, 10, 1000) + log(1, 10, 1000)
+        val stats = computeStats(logs, 1000, zone, today)
+        assertEquals(2, stats.streakDays)
+        assertEquals(4, stats.bestStreakDays)
+        assertEquals(0, computeStats(emptyList(), 1000, zone, today).bestStreakDays)
+    }
+
+    @Test
     fun `streak stops at the first missed day`() {
         val logs = listOf(log(1, 10, 1000), log(2, 10, 999), log(3, 10, 1000))
 
