@@ -1,3 +1,7 @@
+// includeGroupAndSubgroups and dependencyResolutionManagement are still @Incubating in Gradle, but they are what
+// Gradle and the Kotlin Multiplatform template recommend.
+@file:Suppress("UnstableApiUsage")
+
 rootProject.name = "DrinkWater"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 

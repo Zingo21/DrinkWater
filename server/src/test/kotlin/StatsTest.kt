@@ -11,7 +11,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
-import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import services.LoggedAmount
@@ -52,6 +51,16 @@ class StatsTest {
         // Today isn't over, so not having reached the goal yet doesn't break the streak.
         assertEquals(3, computeStats(threeFullDays + log(0, 8, 250), 1000, zone, today).streakDays)
         assertEquals(4, computeStats(threeFullDays + log(0, 8, 1000), 1000, zone, today).streakDays)
+    }
+
+    @Test
+    fun `the best streak is the longest run, also one that is over`() {
+        // Four days in a row a week ago, then a miss, then two days ending yesterday.
+        val logs = (7L downTo 4L).map { log(it, 10, 1000) } + log(2, 10, 1000) + log(1, 10, 1000)
+        val stats = computeStats(logs, 1000, zone, today)
+        assertEquals(2, stats.streakDays)
+        assertEquals(4, stats.bestStreakDays)
+        assertEquals(0, computeStats(emptyList(), 1000, zone, today).bestStreakDays)
     }
 
     @Test

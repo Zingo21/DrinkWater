@@ -11,7 +11,10 @@ your daily goal, and your friends get a notification when you drink, reach your 
   right in the message. Without a connection the app saves the drink and sends it once it is back online.
 - **Nudges**: remind a friend to drink (at most once every five minutes per friend).
 - **Notifications**: live while the app is open, as push notifications while it is closed.
-- **A home screen widget** on Android: today's water against your goal, and a button that logs a glass.
+- **A home screen widget** on Android: today's water against your goal, and a button that logs a glass, also
+  without a connection.
+- **Badges** for reaching your goal 7, 30, 100 and 365 days in a row, on the stats screen; your friends hear about
+  each one.
 - **Reminders** when you haven't logged a drink for a while, only during the hours you choose.
 - **A weekly summary** on Sunday evenings: on how many days you reached your goal, and how much you drank a day.
 - **Dark mode**: follows the phone or computer, or light or dark as picked under Appearance in the account menu.
@@ -429,10 +432,10 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | POST 🔒 | `/friends/{friendId}/nudge` | Remind a friend to drink (at most once every five minutes per friend) |
 | GET 🔒 | `/friends/leaderboard` | You and your friends with today's total, goal and streak, most drunk today first. `tz` as for `/me/stats` |
 | GET | `/drinks` | Available drinks |
-| POST 🔒 | `/drink` | Log a drink with an optional `amountMl` (default 250) and `timeZone`; friends get notified, also when it takes you past your daily goal. A drink sent later, e.g. saved while offline, gives `loggedAt` (epoch ms, up to 30 days back) and a `clientId`, so sending it twice logs it once; friends only hear of it if it is less than an hour old |
+| POST 🔒 | `/drink` | Log a drink with an optional `amountMl` (default 250) and `timeZone`; friends get notified, also when it takes you past your daily goal. A drink sent later, e.g. saved while offline, gives `loggedAt` (epoch ms, up to 30 days back) and a `clientId`, so sending it twice logs it once; friends only hear of it if it is less than an hour old. When it reaches today's goal, `streakDays` in the answer is the streak it made, and friends are told when that is one of the badge streaks (`STREAK_MILESTONES`) |
 | GET 🔒 | `/me/drinks` | Your own logs, newest first. Optional `from`, `to` (epoch ms) and `limit` |
 | DELETE 🔒 | `/me/drinks/{id}` | Remove one of your logs |
-| GET 🔒 | `/me/stats` | Today's total, daily goal, streak and the last seven days, or the last `days` (up to 366). `tz` is an IANA time zone such as `Europe/Stockholm` (default UTC) |
+| GET 🔒 | `/me/stats` | Today's total, daily goal, streak, best streak (for the badges) and the last seven days, or the last `days` (up to 366). `tz` is an IANA time zone such as `Europe/Stockholm` (default UTC) |
 | PUT 🔒 | `/me/goal` | Set your daily goal in ml |
 | PUT 🔒 | `/me/devices` | Register this device for push: its FCM token, or a browser's push subscription (`WEB`). Optional `reminders` and `timeZone` make the server push its drink reminders, and `weeklySummary` (default true) the summary on Sunday evenings |
 | GET | `/push/web-key` | The key browsers subscribe to web push with; 404 when web push is off |

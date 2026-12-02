@@ -28,8 +28,6 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import org.erbeenjoyers.drinkwater.api.AuthResponse
 import org.erbeenjoyers.drinkwater.api.DayTotalDto
 import org.erbeenjoyers.drinkwater.api.DrinkDto
@@ -39,6 +37,7 @@ import org.erbeenjoyers.drinkwater.api.FriendRequestResult
 import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
 import org.erbeenjoyers.drinkwater.api.Notification
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
+import org.erbeenjoyers.drinkwater.api.STREAK_MILESTONES
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import org.erbeenjoyers.drinkwater.api.UserDto
 import org.erbeenjoyers.drinkwater.api.describe
@@ -356,7 +355,9 @@ class AppViewModel(
         launchInSession {
             try {
                 val log = api.logDrink(drink.id, amountMl, timeZone(), clientId = clientId)
-                val text = if (log.goalReached) {
+                val text = if (log.goalReached && log.streakDays in STREAK_MILESTONES) {
+                    getString(Res.string.new_badge_message, log.streakDays)
+                } else if (log.goalReached) {
                     getString(Res.string.goal_reached_message)
                 } else {
                     getString(Res.string.logged_message, amountMl, name)
@@ -406,27 +407,14 @@ class AppViewModel(
         launchInSession {
             if (!sendingPending.tryLock()) return@launchInSession
             try {
-                var sent = 0
-                for (drink in pendingDrinks.load().filter { it.userId == userId }) {
-                    try {
-                        val log = api.logDrink(drink.drinkId, drink.amountMl, drink.timeZone, drink.loggedAt, drink.clientId)
-                        sentPending[drink.clientId] = log.id
-                        sent++
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        if (e is ApiError && expireSessionIfUnauthorized(e)) return@launchInSession
-                        // Still offline, or the server is struggling or busy: next time.
-                        if (e !is ApiError || e.status.value >= 500 || e.status == HttpStatusCode.TooManyRequests) {
-                            retryPendingLater()
-                            break
-                        }
-                        // Refused for good, e.g. too old by now: sending it again won't help.
-                        say(e.userMessage())
-                    }
-                    savePending(pendingDrinks.load().filterNot { it.clientId == drink.clientId })
-                }
-                if (sent > 0) {
-                    say(getPluralString(Res.plurals.sent_pending_message, sent, sent))
+                val result = pendingDrinks.send(api, userId)
+                sentPending += result.sent
+                home = home.copy(pending = pendingDrinks.load().filter { it.userId == userId })
+                result.unauthorized?.let { if (expireSessionIfUnauthorized(it)) return@launchInSession }
+                result.refused.forEach { say(it.userMessage()) }
+                if (result.stopped) retryPendingLater()
+                if (result.sent.isNotEmpty()) {
+                    say(getPluralString(Res.plurals.sent_pending_message, result.sent.size, result.sent.size))
                     refreshStats()
                     refreshFriends()
                 }
@@ -680,11 +668,7 @@ class AppViewModel(
                 account = AccountState()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                if (expireSessionIfUnauthorized(e)) {
-                    account = AccountState()
-                } else {
-                    account = account.copy(busy = false, error = e.userMessage())
-                }
+                account = if (expireSessionIfUnauthorized(e)) AccountState() else account.copy(busy = false, error = e.userMessage())
             }
         }
     }
@@ -817,20 +801,17 @@ class AppViewModel(
     }
 
     /** What went wrong, for the user: the server's own words (in [appLanguage], see DrinkWaterApi), or ours. */
-    private suspend fun Exception.userMessage(): String = when {
+    private suspend fun Exception.userMessage(): String = when (this) {
         // The rate limiter answers without a message of its own.
-        this is ApiError && status == HttpStatusCode.TooManyRequests && message == status.description ->
+        is ApiError if status == HttpStatusCode.TooManyRequests && message == status.description ->
             getString(Res.string.too_many_attempts)
-        this is ApiError -> message
+        is ApiError -> message
         else -> getString(Res.string.server_unreachable)
     }
 
     private suspend fun say(text: String, undo: (() -> Unit)? = null) {
         _messages.send(Message(text, if (undo != null) getString(Res.string.undo) else null, undo))
     }
-
-    @OptIn(ExperimentalUuidApi::class)
-    private fun newClientId(): String = Uuid.random().toString()
 
     private fun newSessionJob(): Job = SupervisorJob(viewModelScope.coroutineContext.job)
 

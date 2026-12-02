@@ -6,6 +6,8 @@ import database.Drinks
 import database.Users
 import io.ktor.http.HttpStatusCode
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogEntryDto
@@ -15,6 +17,7 @@ import org.erbeenjoyers.drinkwater.api.MAX_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.MAX_CLIENT_ID_LENGTH
 import org.erbeenjoyers.drinkwater.api.MAX_LOG_DELAY_DAYS
 import org.erbeenjoyers.drinkwater.api.Notification
+import org.erbeenjoyers.drinkwater.api.STREAK_MILESTONES
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
@@ -81,7 +84,8 @@ class DrinkService(
                 it[DrinkLogs.clientId] = clientId
             } get DrinkLogs.id
             val goalReached = before < goalMl && before + request.amountMl >= goalMl
-            Logged(DrinkLogDto(id, userId, request.drinkId, timestamp, request.amountMl, goalReached), drink, goalMl)
+            val streak = if (goalReached) recordStreak(userId, goalMl, zone, day, now) else 0
+            Logged(DrinkLogDto(id, userId, request.drinkId, timestamp, request.amountMl, goalReached, streak), drink, goalMl)
         }
 
         val log = logged.log
@@ -92,8 +96,28 @@ class DrinkService(
             if (log.goalReached) {
                 notifications.sendToAll(friendIds, Notification.FriendReachedGoal(user, logged.goalMl))
             }
+            if (log.streakDays in STREAK_MILESTONES) {
+                notifications.sendToAll(friendIds, Notification.FriendStreak(user, log.streakDays))
+            }
         }
         return log
+    }
+
+    /**
+     * After a drink reached [day]'s goal: keeps the user's best streak ([Users.bestStreakDays]) up to date, and gives
+     * the streak it made, if [day] is today (a drink sent later for an earlier day makes no streak to celebrate now).
+     */
+    private fun JdbcTransaction.recordStreak(userId: Int, goalMl: Int, zone: ZoneId, day: LocalDate, now: Long): Int {
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val since = startOfDayMillis(today.minusDays(STREAK_LOOKBACK_DAYS), zone)
+        val logs = DrinkLogs.select(DrinkLogs.timestamp, DrinkLogs.amountMl)
+            .where { (DrinkLogs.userId eq userId) and (DrinkLogs.timestamp greaterEq since) }
+            .map { LoggedAmount(it[DrinkLogs.timestamp], it[DrinkLogs.amountMl]) }
+        val stats = computeStats(logs, goalMl, zone, today)
+        Users.update({ (Users.id eq userId) and (Users.bestStreakDays less stats.bestStreakDays) }) {
+            it[bestStreakDays] = stats.bestStreakDays
+        }
+        return if (day == today) stats.streakDays else 0
     }
 
     /** What [logDrink] stored, or found already stored ([drink] null then). */
@@ -144,13 +168,15 @@ class DrinkService(
         val today = Instant.now().atZone(zone).toLocalDate()
         val since = startOfDayMillis(today.minusDays(STREAK_LOOKBACK_DAYS), zone)
 
-        val (goalMl, logs) = db.query {
+        val (user, logs) = db.query {
             val logs = DrinkLogs.select(DrinkLogs.timestamp, DrinkLogs.amountMl)
                 .where { (DrinkLogs.userId eq userId) and (DrinkLogs.timestamp greaterEq since) }
                 .map { LoggedAmount(it[DrinkLogs.timestamp], it[DrinkLogs.amountMl]) }
-            dailyGoal(userId) to logs
+            Users.select(Users.dailyGoalMl, Users.bestStreakDays).where { Users.id eq userId }.single() to logs
         }
-        return computeStats(logs, goalMl, zone, today, days)
+        val stats = computeStats(logs, user[Users.dailyGoalMl], zone, today, days)
+        // A streak that is older than the logs read here, or was measured against a lower goal, still counts.
+        return stats.copy(bestStreakDays = maxOf(stats.bestStreakDays, user[Users.bestStreakDays]))
     }
 
     /**

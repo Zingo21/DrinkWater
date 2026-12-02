@@ -10,4 +10,8 @@
     <string name="widget_log_water">+ %1$d ml water</string>
     <string name="widget_log_in">Log in to DrinkWater to see your day here.</string>
     <string name="widget_unreachable">Could not reach the server. Tap to try again.</string>
+    <plurals name="widget_pending">
+        <item quantity="one">%1$d drink waiting to be sent</item>
+        <item quantity="other">%1$d drinks waiting to be sent</item>
+    </plurals>
 </resources>

@@ -141,6 +141,11 @@
     <string name="undo">Ångra</string>
     <string name="saved_offline_message">Ingen anslutning. %1$d ml %2$s sparas och skickas när du är online igen.</string>
     <string name="weekly_summary">Sammanfattning av veckan på söndagskvällar</string>
+    <string name="badges">Märken</string>
+    <string name="badge_earned">Märke för %1$s i rad: taget</string>
+    <string name="badge_not_yet">Märke för %1$s i rad: inte än</string>
+    <string name="all_badges">Alla märken tagna. Fortsätt så!</string>
+    <string name="new_badge_message">Dagsmålet nått, %1$d dagar i rad: ett nytt märke!</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d dag i rad</item>
         <item quantity="other">%1$d dagar i rad</item>
@@ -156,5 +161,13 @@
     <plurals name="sent_pending_message">
         <item quantity="one">Skickade drycken du loggade utan anslutning</item>
         <item quantity="other">Skickade de %1$d drycker du loggade utan anslutning</item>
+    </plurals>
+    <plurals name="badge_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
+    <plurals name="next_badge">
+        <item quantity="one">Nästa märke vid %2$d dagar i rad, %1$d dag kvar</item>
+        <item quantity="other">Nästa märke vid %2$d dagar i rad, %1$d dagar kvar</item>
     </plurals>
 </resources>

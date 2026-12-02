@@ -141,6 +141,11 @@
     <string name="undo">Undo</string>
     <string name="saved_offline_message">No connection. %1$d ml %2$s is saved and sent once you are online.</string>
     <string name="weekly_summary">Summary of the week on Sunday evenings</string>
+    <string name="badges">Badges</string>
+    <string name="badge_earned">Badge for %1$s in a row: earned</string>
+    <string name="badge_not_yet">Badge for %1$s in a row: not yet</string>
+    <string name="all_badges">Every badge earned. Keep it going!</string>
+    <string name="new_badge_message">Daily goal reached, %1$d days in a row: a new badge!</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
@@ -156,5 +161,13 @@
     <plurals name="sent_pending_message">
         <item quantity="one">Sent the drink you logged without a connection</item>
         <item quantity="other">Sent the %1$d drinks you logged without a connection</item>
+    </plurals>
+    <plurals name="badge_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="next_badge">
+        <item quantity="one">Next badge at %2$d days in a row, %1$d day to go</item>
+        <item quantity="other">Next badge at %2$d days in a row, %1$d days to go</item>
     </plurals>
 </resources>

@@ -520,6 +520,40 @@ class ApiTest {
     }
 
     @Test
+    fun `a seven day streak tells friends and counts as the best streak`() {
+        val push = RecordingPush()
+        apiTest(push) { client ->
+            val anna = DrinkWaterApi("http://localhost", client)
+            val bertil = DrinkWaterApi("http://localhost", client)
+            anna.register("anna", "password123")
+            bertil.register("bertil", "password123")
+            bertil.acceptFriendRequest(anna.sendFriendRequest("bertil").request.id)
+            bertil.registerDevice("phone", DevicePlatform.ANDROID)
+            val water = anna.drinks().first()
+
+            // The last six days, sent late: no news for friends, and no streak to celebrate on a day that is over.
+            val now = System.currentTimeMillis()
+            for (daysAgo in 6 downTo 1) {
+                val log = anna.logDrink(water.id, DEFAULT_DAILY_GOAL_ML, "UTC", loggedAt = now - daysAgo.days.inWholeMilliseconds)
+                assertEquals(0, log.streakDays)
+            }
+            push.drain()
+
+            val today = anna.logDrink(water.id, DEFAULT_DAILY_GOAL_ML, "UTC")
+            assertEquals(true, today.goalReached)
+            assertEquals(7, today.streakDays)
+            assertTrue("anna has reached their goal 7 days in a row" in push.drain().map { it.second.body })
+            assertEquals(7, anna.stats("UTC").bestStreakDays)
+
+            // Taken back, the streak is gone but the badge stays: the best streak is kept on the server.
+            anna.deleteDrinkLog(today.id)
+            val stats = anna.stats("UTC")
+            assertEquals(6, stats.streakDays)
+            assertEquals(7, stats.bestStreakDays)
+        }
+    }
+
+    @Test
     fun `sending the same friend request again doesn't notify again`() {
         val push = RecordingPush()
         apiTest(push) { client ->

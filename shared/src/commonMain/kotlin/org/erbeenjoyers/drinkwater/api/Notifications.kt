@@ -39,6 +39,11 @@ sealed interface Notification {
     @SerialName("friend_request_accepted")
     data class FriendRequestAccepted(val friend: UserDto) : Notification
 
+    /** [friend] reached their goal [days] days in a row, one of the [STREAK_MILESTONES]. Older apps skip it. */
+    @Serializable
+    @SerialName("friend_streak")
+    data class FriendStreak(val friend: UserDto, val days: Int) : Notification
+
     /** [friend] opened your invite link and is now your friend. Older apps skip it, see `notifications()`. */
     @Serializable
     @SerialName("invite_accepted")
@@ -50,6 +55,7 @@ fun Notification.describe(language: Language = Language.English): String = when 
     Language.English -> when (this) {
         is Notification.FriendDrank -> "${friend.username} drank $amountMl ml ${drinkName(drink.name, language)}"
         is Notification.FriendReachedGoal -> "${friend.username} reached their daily goal of $goalMl ml"
+        is Notification.FriendStreak -> "${friend.username} has reached their goal $days days in a row"
         is Notification.FriendRequestReceived -> "${request.from.username} sent you a friend request"
         is Notification.FriendRequestAccepted -> "${friend.username} accepted your friend request"
         is Notification.InviteAccepted -> "${friend.username} used your invite and is now your friend"
@@ -58,6 +64,7 @@ fun Notification.describe(language: Language = Language.English): String = when 
     Language.Swedish -> when (this) {
         is Notification.FriendDrank -> "${friend.username} drack $amountMl ml ${drinkName(drink.name, language)}"
         is Notification.FriendReachedGoal -> "${friend.username} nådde sitt dagsmål på $goalMl ml"
+        is Notification.FriendStreak -> "${friend.username} har nått sitt mål $days dagar i rad"
         is Notification.FriendRequestReceived -> "${request.from.username} skickade en vänförfrågan till dig"
         is Notification.FriendRequestAccepted -> "${friend.username} tackade ja till din vänförfrågan"
         is Notification.InviteAccepted -> "${friend.username} använde din inbjudan och är nu din vän"

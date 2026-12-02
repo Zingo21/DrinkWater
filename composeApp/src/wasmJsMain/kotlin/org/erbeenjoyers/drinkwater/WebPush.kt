@@ -25,7 +25,7 @@ class WebPush(
         if (!pushSupported() || notificationPermission() != "granted") return null
         return try {
             val key = serverKey() ?: return null
-            subscribe(key).await<JsString>().toString()
+            subscribe(key).await().toString()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {

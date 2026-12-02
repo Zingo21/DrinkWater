@@ -36,7 +36,10 @@ import java.util.Locale
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.Json
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
+import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.Language
 import org.erbeenjoyers.drinkwater.client.ApiError
 import org.erbeenjoyers.drinkwater.client.DrinkWaterApi
@@ -46,6 +49,8 @@ import org.erbeenjoyers.drinkwater.reminders.nextReminder
  * The home screen widget: today's water against the goal, and a button that logs a glass of water without opening
  * the app. It reads the app's own session and server, so it works once someone is logged in in the app. Android
  * updates it every half hour (res/xml/drink_widget_info.xml) and [MainActivity] whenever the app goes to the background.
+ * Without a connection a glass goes into the app's [PendingDrinkStore], which the widget's next update, or the app,
+ * sends.
  */
 class DrinkWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -58,19 +63,20 @@ class DrinkWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = DrinkWidget()
 }
 
-/** What the widget shows. */
+/** What the widget shows. [pending] is how many drinks wait to be sent. */
 sealed interface WidgetState {
-    data class Today(val todayMl: Int, val goalMl: Int) : WidgetState
+    data class Today(val todayMl: Int, val goalMl: Int, val pending: Int) : WidgetState
+
+    data class Offline(val pending: Int) : WidgetState
 
     data object LoggedOut : WidgetState
-
-    data object Unreachable : WidgetState
 }
 
 /** The app's session and server, as the widget uses them; null when nobody is logged in. */
 private class WidgetSession(context: Context) {
     private val settings = createSecureSettings(context)
     private val reminders = AndroidReminders(context)
+    private val pendingDrinks = PendingDrinkStore(settings)
     private val session = SessionStore(settings).load()
     private val api = DrinkWaterApi(
         ServerConfig.forBuild(BuildConfig.DEBUG, BuildConfig.DEV_SERVER_URL, BuildConfig.RELEASE_SERVER_URL)
@@ -78,27 +84,69 @@ private class WidgetSession(context: Context) {
         language = Language.of(Locale.getDefault().language),
     ).apply { token = session?.token }
 
-    private val timeZone get() = TimeZone.currentSystemDefault().id
+    private val zone get() = TimeZone.currentSystemDefault()
 
+    private fun pending(): List<PendingDrink> = pendingDrinks.load().filter { it.userId == session?.user?.id }
+
+    /** Sends what waits first, so that the day the server counts is the whole day. */
     suspend fun today(): WidgetState = attempt {
-        val stats = api.stats(timeZone)
-        WidgetState.Today(stats.todayMl, stats.goalMl)
+        val userId = session?.user?.id ?: return@attempt WidgetState.LoggedOut
+        pendingDrinks.send(api, userId).unauthorized?.let { throw it }
+        val stats = api.stats(zone.id)
+        // Known from now on, for a glass logged without a connection.
+        waterDrink()
+        val pending = pending()
+        val today = Clock.System.now().toLocalDateTime(zone).date
+        WidgetState.Today(stats.todayMl + pending.totalOn(today, zone), stats.goalMl, pending.size)
     }
 
-    /** Logs a glass of the server's first drink, water, and moves the next reminder as the app does. */
-    suspend fun logWater(): WidgetState = attempt {
-        api.logDrink(api.drinks().first().id, DEFAULT_AMOUNT_ML, timeZone)
-        val stats = api.stats(timeZone)
+    /**
+     * Logs a glass of the server's first drink, water, and moves the next reminder as the app does. Without a
+     * connection it waits in the app's [PendingDrinkStore].
+     */
+    suspend fun logWater(): WidgetState {
+        val user = session?.user ?: return WidgetState.LoggedOut
+        // Not known yet, and no server to ask: there is nothing to log it as.
+        val water = waterDrink() ?: return WidgetState.Offline(pending().size)
+        val clientId = newClientId()
+        val now = Clock.System.now()
+        try {
+            api.logDrink(water.id, DEFAULT_AMOUNT_ML, zone.id, clientId = clientId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            if (e.status == HttpStatusCode.Unauthorized) return WidgetState.LoggedOut
+            return today()
+        } catch (e: Exception) {
+            pendingDrinks.save(
+                pendingDrinks.load() + PendingDrink(clientId, user.id, water.id, water.name, DEFAULT_AMOUNT_ML, now.toEpochMilliseconds(), zone.id),
+            )
+        }
+        val state = today()
         reminders.schedule(
             nextReminder(
                 ReminderStore(settings).load(),
-                now = Clock.System.now(),
-                lastDrinkAt = Clock.System.now(),
-                goalReached = stats.todayMl >= stats.goalMl,
-                zone = TimeZone.currentSystemDefault(),
+                now = now,
+                lastDrinkAt = now,
+                goalReached = state is WidgetState.Today && state.todayMl >= state.goalMl,
+                zone = zone,
             ),
         )
-        WidgetState.Today(stats.todayMl, stats.goalMl)
+        return state
+    }
+
+    /** The drink the button logs, remembered so that it can be logged without a connection. */
+    private suspend fun waterDrink(): DrinkDto? {
+        settings.getStringOrNull(WATER_DRINK)
+            ?.let { runCatching { Json.decodeFromString(DrinkDto.serializer(), it) }.getOrNull() }
+            ?.let { return it }
+        return try {
+            api.drinks().first().also { settings.putString(WATER_DRINK, Json.encodeToString(DrinkDto.serializer(), it)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private suspend fun attempt(block: suspend () -> WidgetState): WidgetState =
@@ -108,12 +156,14 @@ private class WidgetSession(context: Context) {
             throw e
         } catch (e: ApiError) {
             // An expired session: the app logs out on its next start, and the widget says to log in.
-            if (e.status == HttpStatusCode.Unauthorized) WidgetState.LoggedOut else WidgetState.Unreachable
+            if (e.status == HttpStatusCode.Unauthorized) WidgetState.LoggedOut else WidgetState.Offline(pending().size)
         } catch (e: Exception) {
-            WidgetState.Unreachable
+            WidgetState.Offline(pending().size)
         }
 
     companion object {
+        private const val WATER_DRINK = "widget.waterDrink"
+
         fun from(context: Context): WidgetSession? = WidgetSession(context).takeIf { it.session != null }
     }
 }
@@ -126,7 +176,7 @@ class LogWaterAction : ActionCallback {
     }
 }
 
-/** Tapping the message when the server couldn't be reached. */
+/** Tapping the widget's text while it is offline. */
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         DrinkWidget().update(context, glanceId)
@@ -153,7 +203,11 @@ private fun Content(context: Context, state: WidgetState) {
             is WidgetState.Today -> {
                 Text("${state.todayMl} ml", style = TextStyle(color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold))
                 Text(
-                    context.getString(R.string.widget_of_goal, state.goalMl),
+                    if (state.pending > 0) {
+                        context.resources.getQuantityString(R.plurals.widget_pending, state.pending, state.pending)
+                    } else {
+                        context.getString(R.string.widget_of_goal, state.goalMl)
+                    },
                     style = TextStyle(color = Muted, fontSize = 13.sp),
                 )
                 Spacer(GlanceModifier.height(8.dp))
@@ -164,28 +218,44 @@ private fun Content(context: Context, state: WidgetState) {
                     backgroundColor = Shallow,
                 )
                 Spacer(GlanceModifier.height(10.dp))
-                Box(
-                    modifier = GlanceModifier.fillMaxWidth().background(Water).cornerRadius(14.dp).padding(vertical = 8.dp)
-                        .clickable(actionRunCallback<LogWaterAction>()),
-                    contentAlignment = Alignment.Center,
-                ) {
+                LogWaterButton(context)
+            }
+
+            is WidgetState.Offline -> {
+                Text(
+                    context.getString(R.string.widget_unreachable),
+                    style = TextStyle(color = Ink, fontSize = 14.sp),
+                    modifier = GlanceModifier.clickable(actionRunCallback<RefreshAction>()),
+                )
+                if (state.pending > 0) {
                     Text(
-                        context.getString(R.string.widget_log_water, DEFAULT_AMOUNT_ML),
-                        style = TextStyle(color = OnWater, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                        context.resources.getQuantityString(R.plurals.widget_pending, state.pending, state.pending),
+                        style = TextStyle(color = Muted, fontSize = 13.sp),
                     )
                 }
+                Spacer(GlanceModifier.height(10.dp))
+                // Still works: the glass waits on the phone until there is a connection.
+                LogWaterButton(context)
             }
 
             WidgetState.LoggedOut -> Text(
                 context.getString(R.string.widget_log_in),
                 style = TextStyle(color = Ink, fontSize = 14.sp),
             )
-
-            WidgetState.Unreachable -> Text(
-                context.getString(R.string.widget_unreachable),
-                style = TextStyle(color = Ink, fontSize = 14.sp),
-                modifier = GlanceModifier.clickable(actionRunCallback<RefreshAction>()),
-            )
         }
+    }
+}
+
+@Composable
+private fun LogWaterButton(context: Context) {
+    Box(
+        modifier = GlanceModifier.fillMaxWidth().background(Water).cornerRadius(14.dp).padding(vertical = 8.dp)
+            .clickable(actionRunCallback<LogWaterAction>()),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            context.getString(R.string.widget_log_water, DEFAULT_AMOUNT_ML),
+            style = TextStyle(color = OnWater, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+        )
     }
 }

@@ -50,10 +50,21 @@ fun computeStats(logs: List<LoggedAmount>, goalMl: Int, zone: ZoneId, today: Loc
         day = day.minusDays(1)
     }
 
+    // The longest run of days at the goal among the logs, counting today if it is reached already.
+    var best = 0
+    var run = 0
+    var date = totals.keys.minOrNull() ?: today
+    while (!date.isAfter(today)) {
+        run = if (total(date) >= goalMl) run + 1 else 0
+        best = maxOf(best, run)
+        date = date.plusDays(1)
+    }
+
     return StatsDto(
         goalMl = goalMl,
         todayMl = total(today),
         streakDays = streak,
+        bestStreakDays = best,
         days = (days - 1 downTo 0).map { daysAgo ->
             val date = today.minusDays(daysAgo.toLong())
             DayTotalDto(date.toString(), total(date))

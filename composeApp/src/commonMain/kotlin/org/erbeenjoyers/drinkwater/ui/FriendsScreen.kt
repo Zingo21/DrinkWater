@@ -1,7 +1,6 @@
 package org.erbeenjoyers.drinkwater.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
@@ -73,22 +71,7 @@ fun FriendsScreen(
     onResetInvite: () -> Unit = {},
     shareLink: ((String) -> Unit)? = null,
 ) {
-    if (!state.loaded) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (state.loadError == null) {
-                CircularProgressIndicator()
-            } else {
-                Text(state.loadError, color = MaterialTheme.colors.error)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text(stringResource(Res.string.try_again)) }
-            }
-        }
-        return
-    }
+    if (!state.loaded) return LoadingScreen(state.loadError, onRetry)
 
     var friendToRemove by remember { mutableStateOf<UserDto?>(null) }
     var inviting by remember { mutableStateOf(false) }
