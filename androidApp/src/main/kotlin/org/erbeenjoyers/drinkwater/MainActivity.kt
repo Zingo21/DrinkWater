@@ -9,6 +9,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +25,17 @@ import org.erbeenjoyers.drinkwater.ui.AuthScreen
 
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /** What [saveFile] is saving while the user picks where, see [saveTo]. */
+    private var fileToSave: String? = null
+    private val saveTo = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        val content = fileToSave
+        fileToSave = null
+        if (uri == null || content == null) return@registerForActivityResult
+        lifecycleScope.launch(Dispatchers.IO) {
+            contentResolver.openOutputStream(uri)?.use { it.write(content.encodeToByteArray()) }
+        }
+    }
 
     /** An invite link the app was opened with (App Links, see AndroidManifest.xml), until App has taken it. */
     private var invite by mutableStateOf<String?>(null)
@@ -48,6 +60,7 @@ class MainActivity : ComponentActivity() {
                 onRemindersEnabled = ::askForNotificationPermission,
                 appVersion = BuildConfig.VERSION_NAME,
                 shareLink = ::shareLink,
+                saveFile = ::saveFile,
                 invite = invite,
                 onInviteTaken = { invite = null },
                 onDarkTheme = ::useSystemBarsFor,
@@ -89,6 +102,17 @@ class MainActivity : ComponentActivity() {
     private fun shareLink(link: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
         startActivity(Intent.createChooser(send, null))
+    }
+
+    /**
+     * Lets the user pick where to save a file the app made, e.g. Downloads or Google Drive. Only CSV for now, which is
+     * what the exported history is; the picker's type is fixed when [saveTo] is registered. If Android recreates the
+     * activity while the picker is open, [fileToSave] is gone and nothing is written: the user exports again.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    private fun saveFile(name: String, mimeType: String, content: String) {
+        fileToSave = content
+        saveTo.launch(name)
     }
 
     /** From Android 13 notifications stay hidden until the user allows them. The system stops asking after two refusals. */

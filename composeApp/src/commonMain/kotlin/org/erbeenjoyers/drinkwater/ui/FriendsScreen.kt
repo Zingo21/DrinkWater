@@ -45,13 +45,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import drinkwater.composeapp.generated.resources.*
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.erbeenjoyers.drinkwater.FriendsState
 import org.erbeenjoyers.drinkwater.InviteState
+import org.erbeenjoyers.drinkwater.LeaderboardRange
 import org.erbeenjoyers.drinkwater.api.FriendRequestDto
 import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
 import org.erbeenjoyers.drinkwater.api.UserDto
+import org.erbeenjoyers.drinkwater.daysOfWeekSoFar
 import org.erbeenjoyers.drinkwater.muted
+import org.erbeenjoyers.drinkwater.ranked
 import org.erbeenjoyers.drinkwater.shallow
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** @param userId the logged-in user, who is on the leaderboard among their friends. */
@@ -74,6 +81,7 @@ fun FriendsScreen(
     if (!state.loaded) return LoadingScreen(state.loadError, onRetry)
 
     var friendToRemove by remember { mutableStateOf<UserDto?>(null) }
+    var range by rememberSaveable { mutableStateOf(LeaderboardRange.Today) }
     var inviting by remember { mutableStateOf(false) }
     if (inviting) {
         InviteDialog(invite, inviteLink, onReset = onResetInvite, onDismiss = { inviting = false }, shareLink = shareLink)
@@ -123,13 +131,23 @@ fun FriendsScreen(
             }
         }
 
-        item(key = "leaderboard-header") { SectionTitle(stringResource(Res.string.leaderboard)) }
+        item(key = "leaderboard-header") {
+            SectionTitle(stringResource(Res.string.leaderboard))
+            val labels = mapOf(
+                LeaderboardRange.Today to stringResource(Res.string.today),
+                LeaderboardRange.Week to stringResource(Res.string.this_week),
+            )
+            Segmented(LeaderboardRange.entries, selected = range, label = { labels.getValue(it) }, onSelect = { range = it })
+            Spacer(Modifier.height(12.dp))
+        }
         item(key = "leaderboard") {
+            val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
             RowGroup {
-                state.leaderboard.forEachIndexed { index, entry ->
+                ranked(state.leaderboard, range).forEachIndexed { index, entry ->
                     val friend = entry.user
                     if (index > 0) RowDivider(start = 96.dp)
-                    LeaderboardRow(rank = index + 1, entry = entry, isYou = friend.id == userId) {
+                    val week = daysOfWeekSoFar(today).takeIf { range == LeaderboardRange.Week }
+                    LeaderboardRow(rank = index + 1, entry = entry, isYou = friend.id == userId, weekDays = week) {
                         if (friend.id != userId) {
                             TextButton(
                                 onClick = { onNudge(friend) },
@@ -248,9 +266,18 @@ private fun FriendMenu(username: String, enabled: Boolean, onRemove: () -> Unit)
     }
 }
 
-/** A person's place on the leaderboard, with how far they are towards their own goal today. */
+/**
+ * A person's place on the leaderboard, with how far they are towards their own goal today, or with [weekDays], the days
+ * of this week so far, on how many of them they reached it.
+ */
 @Composable
-private fun LeaderboardRow(rank: Int, entry: LeaderboardEntryDto, isYou: Boolean, actions: @Composable RowScope.() -> Unit) {
+private fun LeaderboardRow(
+    rank: Int,
+    entry: LeaderboardEntryDto,
+    isYou: Boolean,
+    weekDays: Int? = null,
+    actions: @Composable RowScope.() -> Unit,
+) {
     val colors = MaterialTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
@@ -278,13 +305,17 @@ private fun LeaderboardRow(rank: Int, entry: LeaderboardEntryDto, isYou: Boolean
                 StreakMark(entry.streakDays, Modifier.padding(start = 8.dp))
             }
             Text(
-                stringResource(Res.string.amount_of_goal, entry.todayMl, entry.goalMl),
+                if (weekDays == null) {
+                    stringResource(Res.string.amount_of_goal, entry.todayMl, entry.goalMl)
+                } else {
+                    pluralStringResource(Res.plurals.week_goal_days, weekDays, entry.weekGoalDays, weekDays)
+                },
                 style = MaterialTheme.typography.caption,
                 color = colors.muted,
                 maxLines = 1,
             )
             Spacer(Modifier.height(6.dp))
-            WaterBar(entry.todayMl.toFloat() / entry.goalMl, height = 6.dp)
+            WaterBar(if (weekDays == null) entry.todayMl.toFloat() / entry.goalMl else entry.weekGoalDays.toFloat() / weekDays, height = 6.dp)
         }
         Spacer(Modifier.width(8.dp))
         actions()

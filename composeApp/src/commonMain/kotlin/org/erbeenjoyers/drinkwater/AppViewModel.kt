@@ -26,6 +26,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import org.erbeenjoyers.drinkwater.api.AuthResponse
@@ -145,6 +146,10 @@ class AppViewModel(
         private set
 
     var invite by mutableStateOf(InviteState())
+        private set
+
+    /** True while [exportHistory] fetches the drinks. */
+    var exporting by mutableStateOf(false)
         private set
 
     /** The version the server runs, once it has said, see [versionText]. Null if it can't be reached or is too old. */
@@ -440,6 +445,53 @@ class AppViewModel(
     private fun savePending(drinks: List<PendingDrink>) {
         pendingDrinks.save(drinks)
         home = home.copy(pending = drinks.filter { it.userId == user?.id })
+    }
+
+    /**
+     * Fetches all the user's drinks and hands them to [save] as a CSV file (see [drinksCsv]) named after today, for the
+     * platform to save or share.
+     */
+    fun exportHistory(save: (fileName: String, csv: String) -> Unit) {
+        if (exporting) return
+        exporting = true
+        launchInSession {
+            try {
+                val drinks = allDrinks()
+                if (drinks.isEmpty()) {
+                    say(getString(Res.string.nothing_to_export))
+                    return@launchInSession
+                }
+                val headings = CsvHeadings(
+                    getString(Res.string.csv_date),
+                    getString(Res.string.csv_time),
+                    getString(Res.string.csv_drink),
+                    getString(Res.string.csv_amount),
+                )
+                val zone = TimeZone.currentSystemDefault()
+                val today = Clock.System.now().toLocalDateTime(zone).date
+                save("drinkwater-$today.csv", drinksCsv(drinks, headings, appLanguage(), zone))
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (!expireSessionIfUnauthorized(e)) say(e.userMessage())
+            } finally {
+                exporting = false
+            }
+        }
+    }
+
+    /** Every drink the user has logged, newest first, a page of history at a time. */
+    private suspend fun allDrinks(): List<DrinkLogEntryDto> {
+        val drinks = LinkedHashMap<Int, DrinkLogEntryDto>()
+        var before: Long? = null
+        while (true) {
+            val page = api.drinkHistory(to = before, limit = EXPORT_PAGE_SIZE)
+            // Asking up to and including the last time again, so that drinks logged in the same millisecond as it are
+            // never skipped; the ones already here are left out by id, and a page with nothing new is the end.
+            val added = page.count { drinks.put(it.id, it) == null }
+            if (page.size < EXPORT_PAGE_SIZE || added == 0) break
+            before = page.last().timestamp + 1
+        }
+        return drinks.values.toList()
     }
 
     fun refreshStats() {
@@ -832,6 +884,9 @@ class AppViewModel(
         val INITIAL_RETRY_DELAY = 1.seconds
         val MAX_RETRY_DELAY = 30.seconds
         val PENDING_RETRY_DELAY = 30.seconds
+
+        /** The most history the server sends at once. */
+        const val EXPORT_PAGE_SIZE = 500
         const val MAX_FEED_ITEMS = 100
         const val RECENT_DRINKS = 30
         val TOKEN_REFRESH_INTERVAL = 1.days

@@ -4,10 +4,12 @@ import io.ktor.http.HttpStatusCode
 import org.erbeenjoyers.drinkwater.api.DayTotalDto
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import java.time.DateTimeException
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.TemporalAdjusters
 
 /** How far back logs are read for stats, which also caps how long a streak can be reported. */
 const val STREAK_LOOKBACK_DAYS = 366L
@@ -71,3 +73,16 @@ fun computeStats(logs: List<LoggedAmount>, goalMl: Int, zone: ZoneId, today: Loc
         },
     )
 }
+
+/** This week so far in [zone], Monday to [today]: the total of [logs] and on how many days it reached [goalMl]. */
+fun computeWeek(logs: List<LoggedAmount>, goalMl: Int, zone: ZoneId, today: LocalDate): WeekSoFar {
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val totals = logs
+        .map { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() to it.amountMl }
+        .filter { (day, _) -> !day.isBefore(monday) && !day.isAfter(today) }
+        .groupingBy { it.first }
+        .fold(0) { total, (_, amountMl) -> total + amountMl }
+    return WeekSoFar(totalMl = totals.values.sum(), goalDays = totals.values.count { it >= goalMl })
+}
+
+data class WeekSoFar(val totalMl: Int, val goalDays: Int)

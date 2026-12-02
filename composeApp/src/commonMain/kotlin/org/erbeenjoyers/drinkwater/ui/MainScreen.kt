@@ -77,6 +77,7 @@ fun MainScreen(
     bottomInsets: WindowInsets = WindowInsets(0),
     inviteLink: (code: String) -> String = { it },
     shareLink: ((String) -> Unit)? = null,
+    saveFile: ((fileName: String, mimeType: String, content: String) -> Unit)? = null,
     theme: ThemeChoice = ThemeChoice.System,
     onThemeChange: (ThemeChoice) -> Unit = {},
     customAmountMl: Int? = null,
@@ -159,6 +160,12 @@ fun MainScreen(
                                 menuOpen = false
                                 choosingTheme = true
                             }) { Text(stringResource(Res.string.appearance)) }
+                            if (saveFile != null) {
+                                DropdownMenuItem(enabled = !viewModel.exporting, onClick = {
+                                    menuOpen = false
+                                    viewModel.exportHistory { fileName, csv -> saveFile(fileName, "text/csv", csv) }
+                                }) { Text(stringResource(Res.string.export_history)) }
+                            }
                             DropdownMenuItem(onClick = {
                                 menuOpen = false
                                 viewModel.logout()

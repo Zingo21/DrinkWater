@@ -14,7 +14,9 @@ import org.erbeenjoyers.drinkwater.api.DEFAULT_DAILY_GOAL_ML
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import services.LoggedAmount
+import services.WeekSoFar
 import services.computeStats
+import services.computeWeek
 
 class StatsTest {
     private val zone = ZoneId.of("Europe/Stockholm")
@@ -51,6 +53,15 @@ class StatsTest {
         // Today isn't over, so not having reached the goal yet doesn't break the streak.
         assertEquals(3, computeStats(threeFullDays + log(0, 8, 250), 1000, zone, today).streakDays)
         assertEquals(4, computeStats(threeFullDays + log(0, 8, 1000), 1000, zone, today).streakDays)
+    }
+
+    @Test
+    fun `the week runs from Monday to today`() {
+        // Today, the 8th, is a Thursday. Sunday the 4th belongs to last week.
+        val logs = listOf(log(4, 12, 3000), log(3, 12, 1000), log(2, 9, 1500), log(2, 18, 1000), log(0, 8, 2000))
+        assertEquals(WeekSoFar(totalMl = 5500, goalDays = 2), computeWeek(logs, 2000, zone, today))
+        // On a Monday the week is that day alone.
+        assertEquals(WeekSoFar(totalMl = 1000, goalDays = 0), computeWeek(logs, 2000, zone, today.minusDays(3)))
     }
 
     @Test

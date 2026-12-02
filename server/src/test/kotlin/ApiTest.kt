@@ -442,8 +442,9 @@ class ApiTest {
 
         assertEquals(
             listOf(
-                LeaderboardEntryDto(annaUser, 900, DEFAULT_DAILY_GOAL_ML, 0),
-                LeaderboardEntryDto(bertilUser, 600, 500, 1),
+                // Today is part of this week, whichever day it is.
+                LeaderboardEntryDto(annaUser, 900, DEFAULT_DAILY_GOAL_ML, 0, weekMl = 900, weekGoalDays = 0),
+                LeaderboardEntryDto(bertilUser, 600, 500, 1, weekMl = 600, weekGoalDays = 1),
                 LeaderboardEntryDto(ceciliaUser, 0, DEFAULT_DAILY_GOAL_ML, 0),
             ),
             anna.leaderboard(zone),

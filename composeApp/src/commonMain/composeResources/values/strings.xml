@@ -75,7 +75,8 @@
     <string name="decline">Decline</string>
     <string name="accept">Accept</string>
     <string name="sent_requests">Sent requests</string>
-    <string name="leaderboard">Today's leaderboard</string>
+    <string name="leaderboard">Leaderboard</string>
+    <string name="this_week">This week</string>
     <string name="nudge">Nudge</string>
     <string name="no_friends">No friends yet. Invite someone or add them by username to see when they drink and nudge each other.</string>
     <string name="remove_friend_title">Remove %1$s?</string>
@@ -146,6 +147,12 @@
     <string name="badge_not_yet">Badge for %1$s in a row: not yet</string>
     <string name="all_badges">Every badge earned. Keep it going!</string>
     <string name="new_badge_message">Daily goal reached, %1$d days in a row: a new badge!</string>
+    <string name="export_history">Export history</string>
+    <string name="nothing_to_export">Nothing to export yet. Drinks you log end up in the file.</string>
+    <string name="csv_date">Date</string>
+    <string name="csv_time">Time</string>
+    <string name="csv_drink">Drink</string>
+    <string name="csv_amount">Amount (ml)</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
@@ -169,5 +176,9 @@
     <plurals name="next_badge">
         <item quantity="one">Next badge at %2$d days in a row, %1$d day to go</item>
         <item quantity="other">Next badge at %2$d days in a row, %1$d days to go</item>
+    </plurals>
+    <plurals name="week_goal_days">
+        <item quantity="one">Goal %1$d of %2$d day</item>
+        <item quantity="other">Goal %1$d of %2$d days</item>
     </plurals>
 </resources>

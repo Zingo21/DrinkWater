@@ -150,6 +150,12 @@ sending for both the app and the widget, which share the store.
 `STREAK_MILESTONES` (7, 30, 100, 365) notifies friends (`Notification.FriendStreak`) and gets its own message in the app.
 `StatsDto.bestStreakDays`, which the stats screen's badges show, is the longest run in the logs read or
 `Users.bestStreakDays`, whichever is longer; the latter is kept when a goal is reached, so a badge stays earned.
+The leaderboard's entries carry this week too (`computeWeek` in `Stats.kt`, Monday to today); the friends screen
+switches between Today, the server's order, and This week, ranked in the app (`Leaderboard.kt`).
+**Export:** the account menu's Export history pages through `/me/drinks` (`AppViewModel.exportHistory`) and builds a
+CSV in the app's language (`HistoryExport.kt`: `;` for Swedish spreadsheets, a byte order mark for Excel), which `App`'s
+`saveFile` hands to the platform: Android's document picker (`MainActivity`), the web app's download or, on iPhones and
+iPads, the share sheet (`main.kt`). The item is hidden where there is no `saveFile` (iOS for now).
 Platform pieces are injected as interfaces from `MainActivity` / `MainViewController`: `PushRegistration`,
 `ReminderScheduler` (Android only; the web app's reminders come from the server), and secure `Settings` (on Android `EncryptedSettings` over plain
 SharedPreferences, each value AES-GCM-encrypted with a Keystore key, see `androidApp/.../SecureSettings.kt`, which moves
