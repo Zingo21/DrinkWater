@@ -75,7 +75,8 @@
     <string name="decline">Avböj</string>
     <string name="accept">Acceptera</string>
     <string name="sent_requests">Skickade förfrågningar</string>
-    <string name="leaderboard">Dagens topplista</string>
+    <string name="leaderboard">Topplista</string>
+    <string name="this_week">Den här veckan</string>
     <string name="nudge">Puffa</string>
     <string name="no_friends">Inga vänner än. Bjud in någon eller lägg till dem med användarnamn, så ser ni när den andra dricker och kan puffa på varandra.</string>
     <string name="remove_friend_title">Ta bort %1$s?</string>
@@ -146,6 +147,12 @@
     <string name="badge_not_yet">Märke för %1$s i rad: inte än</string>
     <string name="all_badges">Alla märken tagna. Fortsätt så!</string>
     <string name="new_badge_message">Dagsmålet nått, %1$d dagar i rad: ett nytt märke!</string>
+    <string name="export_history">Exportera historik</string>
+    <string name="nothing_to_export">Inget att exportera ännu. Drycker du loggar hamnar i filen.</string>
+    <string name="csv_date">Datum</string>
+    <string name="csv_time">Tid</string>
+    <string name="csv_drink">Dryck</string>
+    <string name="csv_amount">Mängd (ml)</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d dag i rad</item>
         <item quantity="other">%1$d dagar i rad</item>
@@ -169,5 +176,9 @@
     <plurals name="next_badge">
         <item quantity="one">Nästa märke vid %2$d dagar i rad, %1$d dag kvar</item>
         <item quantity="other">Nästa märke vid %2$d dagar i rad, %1$d dagar kvar</item>
+    </plurals>
+    <plurals name="week_goal_days">
+        <item quantity="one">Mål %1$d av %2$d dag</item>
+        <item quantity="other">Mål %1$d av %2$d dagar</item>
     </plurals>
 </resources>

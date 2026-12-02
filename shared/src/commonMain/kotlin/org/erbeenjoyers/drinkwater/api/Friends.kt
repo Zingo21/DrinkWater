@@ -27,10 +27,18 @@ data class FriendRequestCreateResponse(val result: FriendRequestResult, val requ
 
 /**
  * One row of the leaderboard: how much [user] has drunk today and their streak, measured against
- * their own daily goal.
+ * their own daily goal. [weekMl] and [weekGoalDays] are the same for this week so far, Monday to today: what they drank
+ * and on how many of those days they reached their goal.
  */
 @Serializable
-data class LeaderboardEntryDto(val user: UserDto, val todayMl: Int, val goalMl: Int, val streakDays: Int)
+data class LeaderboardEntryDto(
+    val user: UserDto,
+    val todayMl: Int,
+    val goalMl: Int,
+    val streakDays: Int,
+    val weekMl: Int = 0,
+    val weekGoalDays: Int = 0,
+)
 
 /**
  * The logged-in user's invite. Whoever opens the link with [code] (see `inviteLink` in the app) becomes their friend

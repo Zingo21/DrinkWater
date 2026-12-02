@@ -40,6 +40,7 @@ import org.erbeenjoyers.drinkwater.ui.ServerChoice
  * @param invite an invite code the app was opened with (see [inviteLink]), accepted once someone is logged in.
  * @param onInviteTaken called once [invite] has been handed over, so that it is handed over only once.
  * @param shareLink hands a link to the platform's share sheet, or null where there is none (then the link is copied).
+ * @param saveFile lets the user save a file the app made, such as the exported history, or null where it can't.
  * @param onDarkTheme told whether the app is dark whenever that changes, for system bars drawn over the app's
  *   background, whose icons must contrast with it.
  * @param safeArea screen edges to keep clear on top of what Compose reports itself: the web app's, which Compose
@@ -57,6 +58,7 @@ fun App(
     invite: String? = null,
     onInviteTaken: () -> Unit = {},
     shareLink: ((String) -> Unit)? = null,
+    saveFile: ((fileName: String, mimeType: String, content: String) -> Unit)? = null,
     onDarkTheme: (dark: Boolean) -> Unit = {},
     safeArea: WindowInsets = WindowInsets(0),
 ) {
@@ -140,6 +142,7 @@ fun App(
                         bottomInsets = bottom,
                         inviteLink = { code -> inviteLink(serverUrl, code) },
                         shareLink = shareLink,
+                        saveFile = saveFile,
                         theme = theme,
                         onThemeChange = { choice ->
                             themes.save(choice)

@@ -195,8 +195,10 @@ class DrinkService(
                 .groupBy({ it[DrinkLogs.userId] }) { LoggedAmount(it[DrinkLogs.timestamp], it[DrinkLogs.amountMl]) }
             Users.selectAll().where { Users.id inList ids }
                 .map {
-                    val stats = computeStats(logs[it[Users.id]].orEmpty(), it[Users.dailyGoalMl], zone, today)
-                    LeaderboardEntryDto(it.toUserDto(), stats.todayMl, stats.goalMl, stats.streakDays)
+                    val userLogs = logs[it[Users.id]].orEmpty()
+                    val stats = computeStats(userLogs, it[Users.dailyGoalMl], zone, today)
+                    val week = computeWeek(userLogs, it[Users.dailyGoalMl], zone, today)
+                    LeaderboardEntryDto(it.toUserDto(), stats.todayMl, stats.goalMl, stats.streakDays, week.totalMl, week.goalDays)
                 }
                 .sortedWith(
                     compareByDescending<LeaderboardEntryDto> { it.todayMl }

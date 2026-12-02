@@ -5,10 +5,11 @@ your daily goal, and your friends get a notification when you drink, reach your 
 
 - **Accounts** with a username and password, no e-mail needed.
 - **Friends**: invite with a link or QR code, or send and accept friend requests by username; see a leaderboard of
-  today's totals and streaks.
+  today's totals and streaks, or of this week's days at the goal.
 - **Drinks**: water, sparkling water, coffee, tea, milk, juice or soda, logged in one tap or any amount you type in;
   a daily goal, your streak, and the last 7 or 30 days or the year month by month. Logged the wrong one? Undo it
-  right in the message. Without a connection the app saves the drink and sends it once it is back online.
+  right in the message. Without a connection the app saves the drink and sends it once it is back online. Your whole
+  history exports as a CSV file for a spreadsheet from the account menu.
 - **Nudges**: remind a friend to drink (at most once every five minutes per friend).
 - **Notifications**: live while the app is open, as push notifications while it is closed.
 - **A home screen widget** on Android: today's water against your goal, and a button that logs a glass, also
@@ -430,7 +431,7 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | POST 🔒 | `/me/invite/reset` | A new invite code; links with the old one stop working |
 | POST 🔒 | `/friends/invite` | Become friends at once with whoever the `code` in the body is the invite of (no request to accept: sharing the link was the consent) |
 | POST 🔒 | `/friends/{friendId}/nudge` | Remind a friend to drink (at most once every five minutes per friend) |
-| GET 🔒 | `/friends/leaderboard` | You and your friends with today's total, goal and streak, most drunk today first. `tz` as for `/me/stats` |
+| GET 🔒 | `/friends/leaderboard` | You and your friends with today's total, goal and streak, most drunk today first, and this week's total and days at the goal (`weekMl`, `weekGoalDays`, Monday to today), which the app ranks by when switched to the week. `tz` as for `/me/stats` |
 | GET | `/drinks` | Available drinks |
 | POST 🔒 | `/drink` | Log a drink with an optional `amountMl` (default 250) and `timeZone`; friends get notified, also when it takes you past your daily goal. A drink sent later, e.g. saved while offline, gives `loggedAt` (epoch ms, up to 30 days back) and a `clientId`, so sending it twice logs it once; friends only hear of it if it is less than an hour old. When it reaches today's goal, `streakDays` in the answer is the streak it made, and friends are told when that is one of the badge streaks (`STREAK_MILESTONES`) |
 | GET 🔒 | `/me/drinks` | Your own logs, newest first. Optional `from`, `to` (epoch ms) and `limit` |

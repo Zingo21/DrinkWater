@@ -62,6 +62,7 @@ fun main() {
             invite = invite,
             onInviteTaken = { invite = null },
             shareLink = if (canShareLinks()) ::shareLink else null,
+            saveFile = ::saveFile,
             safeArea = safeArea.insets,
         )
     }
@@ -69,6 +70,34 @@ fun main() {
 
 /** The share sheet: Safari and Chrome on phones, Safari and Edge on desktops; Firefox and Chrome on Linux have none. */
 private fun canShareLinks(): Boolean = js("typeof navigator.share === 'function'")
+
+/**
+ * Saves a file the app made. iPhones and iPads get the share sheet, which has "Save to Files": a web app on their Home
+ * Screen can't download. Elsewhere it downloads. The share sheet only opens in answer to a recent tap, which the time
+ * fetching the history can outlast; then it downloads too. Cancelling the sheet rejects, and that is the end of it.
+ */
+private fun saveFile(name: String, type: String, content: String): Unit = js(
+    """(() => {
+        const file = new File([content], name, { type: type });
+        const download = () => {
+            const url = URL.createObjectURL(file);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = name;
+            document.documentElement.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        };
+        const ua = navigator.userAgent;
+        const apple = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+        if (apple && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file] }).catch((e) => { if (e.name !== "AbortError") download(); });
+        } else {
+            download();
+        }
+    })()""",
+)
 
 // Called straight from the click: browsers only open the share sheet in answer to one. Cancelling it rejects.
 private fun shareLink(url: String): Unit = js("navigator.share({ url: url }).catch(function () {})")
