@@ -23,7 +23,8 @@ import org.jetbrains.compose.resources.preloadFont
 @JsModule("@js-joda/timezone")
 external object JsJodaTimeZoneModule
 
-// Referencing the module makes the bundler include it, which registers the time zone rules.
+// Referencing the module makes the bundler include it, which registers the time zone rules; nothing reads it.
+@Suppress("unused")
 private val jsJodaTz = JsJodaTimeZoneModule
 
 /**

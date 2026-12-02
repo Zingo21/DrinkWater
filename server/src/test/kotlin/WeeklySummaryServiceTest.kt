@@ -15,7 +15,6 @@ import kotlinx.datetime.toInstant
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.DeviceRegistration
 import org.erbeenjoyers.drinkwater.api.Language
-import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
 import push.Device
 import push.PushMessage

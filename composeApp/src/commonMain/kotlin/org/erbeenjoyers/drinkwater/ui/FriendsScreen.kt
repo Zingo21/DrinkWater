@@ -73,22 +73,7 @@ fun FriendsScreen(
     onResetInvite: () -> Unit = {},
     shareLink: ((String) -> Unit)? = null,
 ) {
-    if (!state.loaded) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (state.loadError == null) {
-                CircularProgressIndicator()
-            } else {
-                Text(state.loadError, color = MaterialTheme.colors.error)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text(stringResource(Res.string.try_again)) }
-            }
-        }
-        return
-    }
+    if (!state.loaded) return LoadingScreen(state.loadError, onRetry)
 
     var friendToRemove by remember { mutableStateOf<UserDto?>(null) }
     var inviting by remember { mutableStateOf(false) }

@@ -22,10 +22,12 @@ private fun releaseServerUrl(): String =
 
 @OptIn(ExperimentalNativeApi::class)
 private val server by lazy {
-    ServerConfig.forBuild(kotlin.native.Platform.isDebugBinary, devServerUrl(), releaseServerUrl())
+    ServerConfig.forBuild(Platform.isDebugBinary, devServerUrl(), releaseServerUrl())
 }
 
 @OptIn(ExperimentalSettingsImplementation::class)
 private val settings by lazy { KeychainSettings(service = "org.erbeenjoyers.drinkwater") }
 
+// Called from Swift, iosApp's ContentView, which Kotlin doesn't see.
+@Suppress("unused")
 fun MainViewController() = ComposeUIViewController { App(settings, server) }

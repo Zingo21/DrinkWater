@@ -86,22 +86,7 @@ fun StatsScreen(
     onRangeChange: (HistoryRange) -> Unit = {},
 ) {
     val stats = state.stats
-    if (stats == null) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (state.loadError == null) {
-                CircularProgressIndicator()
-            } else {
-                Text(state.loadError, color = MaterialTheme.colors.error)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text(stringResource(Res.string.try_again)) }
-            }
-        }
-        return
-    }
+    if (stats == null) return LoadingScreen(state.loadError, onRetry)
 
     var editingGoal by remember { mutableStateOf(false) }
 

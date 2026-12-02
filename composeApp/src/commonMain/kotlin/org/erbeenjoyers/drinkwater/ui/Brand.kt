@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +22,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Button
 import androidx.compose.material.ButtonColors
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.ButtonElevation
+import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
@@ -50,9 +53,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import drinkwater.composeapp.generated.resources.Res
+import drinkwater.composeapp.generated.resources.try_again
 import org.erbeenjoyers.drinkwater.muted
 import org.erbeenjoyers.drinkwater.shallow
 import org.erbeenjoyers.drinkwater.sun
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -246,6 +252,24 @@ fun StreakMark(days: Int, modifier: Modifier = Modifier, text: String = "$days")
             color = MaterialTheme.colors.muted,
             modifier = Modifier.padding(start = 3.dp),
         )
+    }
+}
+
+/** A screen whose content hasn't loaded yet: a spinner, or [error] with a way to try again. */
+@Composable
+fun LoadingScreen(error: String?, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (error == null) {
+            CircularProgressIndicator()
+        } else {
+            Text(error, color = MaterialTheme.colors.error)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onRetry, elevation = flat(), colors = waterButton()) { Text(stringResource(Res.string.try_again)) }
+        }
     }
 }
 

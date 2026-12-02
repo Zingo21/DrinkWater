@@ -668,11 +668,7 @@ class AppViewModel(
                 account = AccountState()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                if (expireSessionIfUnauthorized(e)) {
-                    account = AccountState()
-                } else {
-                    account = account.copy(busy = false, error = e.userMessage())
-                }
+                account = if (expireSessionIfUnauthorized(e)) AccountState() else account.copy(busy = false, error = e.userMessage())
             }
         }
     }
@@ -805,11 +801,11 @@ class AppViewModel(
     }
 
     /** What went wrong, for the user: the server's own words (in [appLanguage], see DrinkWaterApi), or ours. */
-    private suspend fun Exception.userMessage(): String = when {
+    private suspend fun Exception.userMessage(): String = when (this) {
         // The rate limiter answers without a message of its own.
-        this is ApiError && status == HttpStatusCode.TooManyRequests && message == status.description ->
+        is ApiError if status == HttpStatusCode.TooManyRequests && message == status.description ->
             getString(Res.string.too_many_attempts)
-        this is ApiError -> message
+        is ApiError -> message
         else -> getString(Res.string.server_unreachable)
     }
 
