@@ -1,7 +1,7 @@
 # The server, reached through a Cloudflare Tunnel (the tunnel service below) or Tailscale Funnel on the host, see
 # "Hosting the server" in README.md. setup.sh puts this file on the Docker host next to a .env with JWT_SECRET, the
 # way in and the rest, and update.sh pulls the newest image.
-# Local additions, like the FCM key, go in compose.override.yaml next to it: setup.sh replaces this file.
+# Local additions go in compose.override.yaml next to it: setup.sh replaces this file.
 # Docker keeps container logs forever by default; this caps them at 3 files of 10 MB per container.
 x-logging: &logging
   driver: json-file
@@ -37,6 +37,10 @@ services:
       - "127.0.0.1:8090:8090"
     volumes:
       - data:/data
+      # Push to the Android app through Firebase, see "Push notifications" in README.md: off until the project's service
+      # account key is in firebase/service-account.json next to this file (then `docker compose restart server`). The
+      # image looks for it there (Dockerfile).
+      - ./firebase:/run/firebase:ro
 
   tunnel:
     # Only with Cloudflare: COMPOSE_PROFILES=cloudflare in .env turns it on.

@@ -60,10 +60,29 @@ interface PushSender {
          * the web app if it has a subject. Without either, push is off.
          */
         fun fromConfig(config: AppConfig): PushSender {
-            val fcm = config.fcmServiceAccountFile?.let { FcmPushSender(File(it)) }
+            val fcm = config.fcmServiceAccountFile?.let { fcmFrom(File(it)) }
             val web = config.webPush?.let { WebPushSender(it) }
+            // What the host's owner looks for in the log when notifications don't arrive.
+            log.info("Push to the Android app is {}, to the web app {}", if (fcm != null) "on" else "off", if (web != null) "on" else "off")
             if (fcm == null && web == null) return NoPush
             return PlatformPushSender(native = fcm ?: NoPush, web = web ?: NoPush)
+        }
+
+        private val log = LoggerFactory.getLogger(PushSender::class.java)
+
+        /**
+         * Firebase with the key in [file], or null when there is none there yet (compose.yaml always points at where
+         * it goes) or it isn't a service account key: a server without push to the Android app beats one that won't
+         * start.
+         */
+        private fun fcmFrom(file: File): PushSender? {
+            if (!file.isFile) return null
+            return try {
+                FcmPushSender(file)
+            } catch (e: Exception) {
+                log.error("Could not use {} as the Firebase service account key", file.path, e)
+                null
+            }
         }
     }
 }

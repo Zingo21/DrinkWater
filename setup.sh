@@ -57,6 +57,9 @@ cd "$DIR"
 say "Fetching compose.yaml"
 curl -fsSL "https://raw.githubusercontent.com/$REPO/$BRANCH/compose.yaml" -o compose.yaml.new
 mv compose.yaml.new compose.yaml
+# Where the Firebase key goes, for push to the Android app (README, "Push notifications"); only for this user to read.
+mkdir -p firebase
+chmod 700 firebase
 
 # For a question that needs an answer: without a terminal to ask on, the variable named $1 has to give it.
 need_answer() {
