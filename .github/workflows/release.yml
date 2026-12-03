@@ -61,6 +61,20 @@ jobs:
       - name: Tests
         run: ./gradlew :server:test :composeApp:testAndroidHostTest
 
+      # Push to the Android app needs the Firebase project's google-services.json in the APK. It stays out of the
+      # repository, so it comes from a secret; without one the APK works as before, just without push (README, "Push
+      # notifications").
+      - name: Add the Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > androidApp/google-services.json
+            echo "Building the APK with Firebase, for push notifications."
+          else
+            echo "::warning::No GOOGLE_SERVICES_JSON secret, so the APK gets no push notifications. See \"Push notifications\" in README.md."
+          fi
+
       - name: Build signed APK, server and web app
         id: build
         env:

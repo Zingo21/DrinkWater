@@ -184,17 +184,8 @@ so anyone could claim to be you.
   restart one that exits, which the server does when it runs out of memory.
 - Back up the VM with Proxmox's scheduled backups (Datacenter → Backup). The database is the Docker volume inside it.
 - Changes of your own to the containers go in `~/drinkwater/compose.override.yaml`, which Docker Compose merges into
-  `compose.yaml`; `setup.sh` replaces `compose.yaml` but leaves the override alone. For example, to turn on push to
-  the Android app, copy the Firebase key to `~/drinkwater/fcm-service-account.json` and create the override with:
-  ```
-  services:
-    server:
-      environment:
-        FCM_SERVICE_ACCOUNT_FILE: /secrets/fcm.json
-      volumes:
-        - ./fcm-service-account.json:/secrets/fcm.json:ro
-  ```
-  then run `update.sh`.
+  `compose.yaml`; `setup.sh` replaces `compose.yaml` but leaves the override alone. Push to the Android app needs
+  none: its key goes in `~/drinkwater/firebase/` (see [Push notifications](#push-notifications)).
 - Keep it to one server container: the database, the live notification connections and the rate limits are all local
   to it.
 - The image also runs on any other Docker host or service: mount a volume at `/data` and set `JWT_SECRET`.
@@ -223,6 +214,8 @@ repository could get at them through a workflow, so only give that to people you
   [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\drinkwater-release.jks")) | Set-Clipboard
   ```
 - Variable (the Variables tab): `RELEASE_SERVER_URL`, for example `https://drinkwater.example.com`.
+- Optional secret: `GOOGLE_SERVICES_JSON`, the whole content of the Firebase project's `google-services.json`, for push
+  notifications on Android (see [Push notifications](#push-notifications)). Without it the APK has none.
 
 Keep using the same key: phones refuse an update signed with another one. Keep the backup of it too; GitHub won't
 give the secret back.
@@ -295,6 +288,7 @@ it is set up.
    and run `~/drinkwater/update.sh` (`setup.sh` asks for this address, so skip this step if you gave it there).
    The server makes its web push keys on first start and keeps them in the data volume
    (`/data/vapid.keys`). Keep that file: browsers subscribed with one key can't be reached with another.
+   `docker compose logs server | grep "Push to"` in `~/drinkwater` should now say the web app's push is on.
 2. In the web app a banner offers to turn notifications on; tapping **Turn on** asks the browser.
    On an iPhone this only works in the app added to the Home Screen (iOS 16.4 and later), not in a Safari
    tab, and the banner says so there. The Home Screen app has its own storage, so log in again in it.
@@ -304,13 +298,28 @@ subscriptions that point anywhere else.
 
 ### Android app
 
-1. Create a project in the [Firebase console](https://console.firebase.google.com) and add an Android app
-   with the package name `org.erbeenjoyers.drinkwater`.
-2. Download its `google-services.json` into `androidApp/`. The build picks it up automatically.
-3. Under Project settings → Service accounts, generate a private key. Keep the file out of the repository
-   and start the server with `FCM_SERVICE_ACCOUNT_FILE` pointing at it.
+The app gets push through Firebase Cloud Messaging, which is free for this. It takes a Firebase project, a file in the
+app and a key on the server.
 
-Without these the app and the server work as before, just without push. The native iOS app does not
+1. Create a project in the [Firebase console](https://console.firebase.google.com) (Google Analytics isn't needed)
+   and add an Android app with the package name `org.erbeenjoyers.drinkwater`. Download its `google-services.json`.
+2. **The app:** add the file's whole content as the repository secret `GOOGLE_SERVICES_JSON` (see
+   [Releases](#releases)); the next release's APK has Firebase. For builds of your own, put the file in `androidApp/`
+   instead; the build picks it up when it is there. It is gitignored: keep it out of the repository.
+3. **The server:** under Project settings → Service accounts, generate a private key, a JSON file. This one is a real
+   secret: it lets anyone send pushes as your project. Copy it to the Docker host as
+   `~/drinkwater/firebase/service-account.json`, e.g. `scp key.json vm:drinkwater/firebase/service-account.json`, then
+   on the host:
+   ```
+   cd ~/drinkwater && chmod 600 firebase/service-account.json && docker compose restart server
+   docker compose logs server | grep "Push to"
+   ```
+   which should say the Android app's push is on. A host set up before this needs `setup.sh` run again once for the
+   `compose.yaml` that looks there; it keeps your `.env`. Outside Docker, point `FCM_SERVICE_ACCOUNT_FILE` at the key.
+4. Install the new APK. It registers for push when it starts, and from Android 13 asks to allow notifications.
+
+Without these the app and the server work as before, just without push. A key that is missing or isn't a service
+account key leaves Android push off and says so in the log; the server runs on. The native iOS app does not
 register for push; iPhones get it through the web app.
 
 ## Reminders
@@ -391,7 +400,7 @@ Run the server with `./gradlew :server:run` (port 8080). Configuration via envir
 
 * `JWT_SECRET` – secret used to sign tokens. Required outside development mode.
 * `DATABASE_URL` – JDBC URL, defaults to `jdbc:sqlite:drinkwater.db`.
-* `FCM_SERVICE_ACCOUNT_FILE` – path to a Firebase service account key. Optional; enables push notifications.
+* `FCM_SERVICE_ACCOUNT_FILE` – path to a Firebase service account key. Optional; enables push to the Android app. `compose.yaml` sets it to `firebase/service-account.json` next to itself.
 * `WEB_PUSH_SUBJECT` – a `mailto:` address or `https://` URL where push services can reach you. Optional; enables push
   notifications to the web app. `WEB_PUSH_KEYS_FILE` is where the server keeps its web push keys, default `vapid.keys`.
 * `WEB_APP_DIR` – the built web app to serve at `/`. Optional; see [Web app](#web-app-iphones-without-an-apple-developer-account).

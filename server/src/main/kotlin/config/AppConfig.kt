@@ -73,7 +73,7 @@ data class AppConfig(
             return AppConfig(
                 databaseUrl = databaseUrlFromEnvironment(),
                 jwt = JwtConfig(secret = secret),
-                fcmServiceAccountFile = System.getenv("FCM_SERVICE_ACCOUNT_FILE"),
+                fcmServiceAccountFile = System.getenv("FCM_SERVICE_ACCOUNT_FILE")?.takeIf { it.isNotBlank() },
                 webAppDir = webAppDirFromEnvironment(),
                 trustedClientIpHeader = System.getenv("TRUSTED_CLIENT_IP_HEADER"),
                 admin = adminFromEnvironment(),
