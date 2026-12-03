@@ -211,7 +211,7 @@ fun MainScreen(
                 state = promptState,
                 onTurnOn = {
                     promptState = NotificationPrompt.State.HIDDEN
-                    notificationPrompt?.ask { granted -> if (granted) viewModel.enablePush() }
+                    notificationPrompt?.ask { granted -> if (granted) viewModel.enablePush() else viewModel.notificationsBlocked() }
                 },
                 onDismiss = {
                     promptState = NotificationPrompt.State.HIDDEN

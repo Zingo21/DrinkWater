@@ -190,7 +190,10 @@ Compose doesn't know a browser's safe area (an iPhone's home indicator under a w
 `main.kt` reads `env(safe-area-inset-*)` from an invisible element and passes it to `App` as `safeArea`, which adds it
 to `WindowInsets.safeDrawing`; the bottom edge goes to the bottom navigation, whose background reaches under it.
 `WebPush.kt` is both its `PushRegistration` and its `NotificationPrompt` (the "Turn on" banner in `MainScreen`;
-browsers only ask for permission from a click), and `resources/sw.js` shows the pushes. Browsers can't schedule a
+browsers only ask for permission from a click), and `resources/sw.js` shows the pushes. Its `token()` throws
+`PushUnavailable` when the browser won't subscribe (Brave keeps push off unless "Use Google services for push
+messaging" is on, `blockedByBrave`) or doesn't answer within 15 s; `AppViewModel` only says so when the user just asked
+(`enablePush`), and a refused permission from the banner gets `notificationsBlocked`. Browsers can't schedule a
 notification, so the web app's reminders come from the server: `WebPush.remindersFromServer` makes `AppViewModel`
 send the device's `ReminderSettings` and time zone with every `registerDevice`.
 Playwright's Chromium can't subscribe to a real push service (no Google API keys, and none in incognito contexts). Time zones need the `@js-joda/timezone` npm package it references.
@@ -217,7 +220,8 @@ included. Plain HTTP is only allowed in debug (`androidApp/src/debug/AndroidMani
 
 - Code comments are in English. KDoc explains why, not what; match the existing density.
 - UI text is never written inline: it is in `composeResources/values/strings.xml` (English) and
-  `values-sv/strings.xml` (Swedish), always both, read with `stringResource` / `pluralStringResource` in composables
+  `values-sv/strings.xml` (Swedish), always both (Compose resources don't take Android's backslash escapes: write `'`
+  and `"` as they are, or Swedish ” ”), read with `stringResource` / `pluralStringResource` in composables
   and `getString` in `AppViewModel`. `appLanguage()` is the app's `Language` (shared `api/Language.kt`) for text made in
   code: `Notification.describe(language)`, `drinkName`/`drinkLabel` (the server's drinks, seeded by `DatabaseFactory` and
 added to older databases on start-up, have Swedish names that these translate), weekday and month

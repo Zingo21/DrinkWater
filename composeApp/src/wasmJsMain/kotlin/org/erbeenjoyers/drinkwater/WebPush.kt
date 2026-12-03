@@ -5,8 +5,10 @@ package org.erbeenjoyers.drinkwater
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import kotlin.js.Promise
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Web Push: the browser subscribes with the server's key and the subscription is what the server pushes to.
@@ -23,15 +25,19 @@ class WebPush(
     /** The subscription as JSON, without ever asking the user: that is [ask], from a click. */
     override suspend fun token(): String? {
         if (!pushSupported() || notificationPermission() != "granted") return null
-        return try {
-            val key = serverKey() ?: return null
-            subscribe(key).await().toString()
+        // No server, or one with web push off: nothing the browser can do about that.
+        val key = serverKeyOrNull() ?: return null
+        val subscription = try {
+            // A push service that can't be reached may never answer, which would look the same as Brave saying no.
+            withTimeoutOrNull(SUBSCRIBE_TIMEOUT) { subscribe(key).await() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            // E.g. the push service couldn't be reached; the app works without push, so try again next start.
-            null
+            // The browser's push service refused or couldn't be reached. The app works without push and tries again
+            // next start; the user only hears of it when they asked for notifications, see AppViewModel.enablePush.
+            throw PushUnavailable(blockedByBrave = isBrave(), cause = e)
         }
+        return subscription?.toString() ?: throw PushUnavailable(blockedByBrave = isBrave())
     }
 
     override suspend fun state(): NotificationPrompt.State {
@@ -65,6 +71,7 @@ class WebPush(
 
     private companion object {
         const val DISMISSED = "notification_prompt_dismissed"
+        val SUBSCRIBE_TIMEOUT = 15.seconds
     }
 }
 
@@ -76,6 +83,9 @@ private fun iosBrowserTab(): Boolean =
     js("/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !('PushManager' in window)")
 
 private fun notificationPermission(): String = js("Notification.permission")
+
+/** Brave, which turns web push off by default (brave://settings/privacy, "Use Google services for push messaging"). */
+private fun isBrave(): Boolean = js("typeof navigator.brave !== 'undefined'")
 
 // Called straight from the click, before any await, or Safari won't show the question.
 private fun requestNotificationPermission(onAnswer: (JsString) -> Unit): Unit =

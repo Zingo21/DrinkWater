@@ -51,8 +51,11 @@ import org.erbeenjoyers.drinkwater.reminders.nextReminder
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
-/** A one-off message for the snackbar, with a button labelled [actionLabel] that runs [action] when given. */
-class Message(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
+/**
+ * A one-off message for the snackbar, with a button labelled [actionLabel] that runs [action] when given. [long] keeps it
+ * up longer, for instructions that take a while to read.
+ */
+class Message(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null, val long: Boolean = false)
 
 /** [notice] is news for the user that isn't an error, e.g. that their account was deleted. */
 data class AuthState(val busy: Boolean = false, val error: String? = null, val notice: String? = null)
@@ -766,13 +769,19 @@ class AppViewModel(
     }
 
     /** Registers for push right away, e.g. once the user has allowed notifications in the browser. */
-    fun enablePush() = registerForPush()
+    fun enablePush() = registerForPush(userAsked = true)
+
+    /** The user tapped Turn on, but the browser said no. */
+    fun notificationsBlocked() {
+        launchInSession { say(getString(Res.string.notifications_denied), long = true) }
+    }
 
     /**
      * Tells the server where to push this user's notifications. Done on every start because the
-     * token can change; failing is fine, the app then just has no push until next time.
+     * token can change; failing is fine, the app then just has no push until next time. Only when the user has just
+     * asked for notifications ([userAsked]) does a browser that won't subscribe get a word about why.
      */
-    private fun registerForPush() {
+    private fun registerForPush(userAsked: Boolean = false) {
         val push = push ?: return
         launchInSession {
             try {
@@ -785,6 +794,10 @@ class AppViewModel(
                     choices = notificationChoices,
                 )
                 registeredPushToken = token
+            } catch (e: PushUnavailable) {
+                if (userAsked) {
+                    say(getString(if (e.blockedByBrave) Res.string.push_blocked_brave else Res.string.push_unavailable), long = true)
+                }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
             }
@@ -864,8 +877,8 @@ class AppViewModel(
         else -> getString(Res.string.server_unreachable)
     }
 
-    private suspend fun say(text: String, undo: (() -> Unit)? = null) {
-        _messages.send(Message(text, if (undo != null) getString(Res.string.undo) else null, undo))
+    private suspend fun say(text: String, undo: (() -> Unit)? = null, long: Boolean = false) {
+        _messages.send(Message(text, if (undo != null) getString(Res.string.undo) else null, undo, long))
     }
 
     private fun newSessionJob(): Job = SupervisorJob(viewModelScope.coroutineContext.job)

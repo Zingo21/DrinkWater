@@ -155,9 +155,12 @@
     <string name="csv_amount">Amount (ml)</string>
     <string name="notifications">Notifications</string>
     <string name="notify_friend_drinks">What friends drink</string>
-    <string name="notify_friend_goals">Friends\' goals and badges</string>
+    <string name="notify_friend_goals">Friends' goals and badges</string>
     <string name="notify_nudges">Nudges</string>
     <string name="notify_requests_always">Friend requests always come.</string>
+    <string name="push_unavailable">This browser couldn't turn notifications on. Check that it allows them, then reload the page.</string>
+    <string name="push_blocked_brave">Brave blocks notifications. Turn on “Use Google services for push messaging” in brave://settings/privacy, restart Brave and reload the page.</string>
+    <string name="notifications_denied">Notifications are blocked for DrinkWater. Allow them in the browser's settings for this site, under the icon next to the address, then reload the page.</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>

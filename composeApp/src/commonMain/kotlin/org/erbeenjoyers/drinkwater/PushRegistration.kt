@@ -6,7 +6,10 @@ import org.erbeenjoyers.drinkwater.api.DevicePlatform
 interface PushRegistration {
     val platform: DevicePlatform
 
-    /** This device's Firebase Cloud Messaging token, or null when push isn't set up or available. */
+    /**
+     * This device's Firebase Cloud Messaging token, or null when push isn't set up or available. Throws
+     * [PushUnavailable] when notifications are allowed but the platform still couldn't subscribe.
+     */
     suspend fun token(): String?
 
     /**
@@ -15,6 +18,13 @@ interface PushRegistration {
      */
     val remindersFromServer: Boolean get() = false
 }
+
+/**
+ * Notifications are allowed, but the browser couldn't subscribe to its push service. [blockedByBrave] when the
+ * browser is Brave, which keeps push off until "Use Google services for push messaging" is turned on, so the user
+ * can be told what to do about it instead of seeing nothing happen.
+ */
+class PushUnavailable(val blockedByBrave: Boolean, cause: Throwable? = null) : Exception(cause)
 
 /**
  * Where notifications need the user to say yes from inside the app (browsers), this asks them. Android asks

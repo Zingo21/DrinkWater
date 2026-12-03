@@ -158,6 +158,9 @@
     <string name="notify_friend_goals">Vänners mål och märken</string>
     <string name="notify_nudges">Puffar</string>
     <string name="notify_requests_always">Vänförfrågningar kommer alltid.</string>
+    <string name="push_unavailable">Webbläsaren kunde inte slå på notiser. Kontrollera att den tillåter notiser och ladda om sidan.</string>
+    <string name="push_blocked_brave">Brave blockerar notiser. Slå på ”Use Google services for push messaging” i brave://settings/privacy, starta om Brave och ladda om sidan.</string>
+    <string name="notifications_denied">Notiser är blockerade för DrinkWater. Tillåt dem i webbläsarens inställningar för sidan, under ikonen bredvid adressen, och ladda om sidan.</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d dag i rad</item>
         <item quantity="other">%1$d dagar i rad</item>

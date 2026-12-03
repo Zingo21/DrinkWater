@@ -94,7 +94,7 @@ fun App(
         LaunchedEffect(viewModel) {
             viewModel.messages.collectLatest { message ->
                 // Longer with a button, so there is time to press it.
-                val duration = if (message.action != null) SnackbarDuration.Long else SnackbarDuration.Short
+                val duration = if (message.action != null || message.long) SnackbarDuration.Long else SnackbarDuration.Short
                 val result = scaffoldState.snackbarHostState.showSnackbar(message.text, message.actionLabel, duration)
                 if (result == SnackbarResult.ActionPerformed) message.action?.invoke()
             }
