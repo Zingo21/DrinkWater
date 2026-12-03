@@ -9,10 +9,12 @@ COPY composeApp/build/dist/wasmJs/productionExecutable/ /app/web/
 
 # The start script defaults to Ktor's development mode, which would accept the built-in JWT secret; a later -D wins.
 # Out of memory, the JVM exits instead of limping on, and the restart policy in compose.yaml starts it again.
+# The Firebase key for push to the Android app is looked for where compose.yaml mounts it; without it push is off.
 ENV JAVA_OPTS="-Dio.ktor.development=false -XX:+ExitOnOutOfMemoryError" \
     DATABASE_URL="jdbc:sqlite:/data/drinkwater.db" \
     WEB_APP_DIR="/app/web" \
-    WEB_PUSH_KEYS_FILE="/data/vapid.keys"
+    WEB_PUSH_KEYS_FILE="/data/vapid.keys" \
+    FCM_SERVICE_ACCOUNT_FILE="/run/firebase/service-account.json"
 
 # The version the server reports at /version and the apps show: 1.2.3 for a release, main (6ce0990) for a build of
 # main. CI passes it (build.yml, release.yml); a build without it is "dev".

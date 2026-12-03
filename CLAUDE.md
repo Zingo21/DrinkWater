@@ -38,8 +38,9 @@ Fragment version pulled in by Firebase). iOS can only be built on macOS via Xcod
 `iosMain` can't be compiled on Linux, so keep it small and say when it is unverified.
 
 Server config comes from env vars: `JWT_SECRET` (required outside dev mode), `DATABASE_URL`,
-`FCM_SERVICE_ACCOUNT_FILE` (Android push is off without it or when the file isn't there or isn't a key; compose.yaml
-always sets it to the `firebase/` folder it mounts from next to itself, and the log says which push is on), `WEB_PUSH_SUBJECT` and `WEB_PUSH_KEYS_FILE` (web push,
+`FCM_SERVICE_ACCOUNT_FILE` (Android push is off without it or when the file isn't there or isn't a key; the image
+sets it to `/run/firebase/service-account.json`, where compose.yaml mounts the `firebase/` folder next to itself, so that
+an older image never sees a path it can't cope with; the log says which push is on), `WEB_PUSH_SUBJECT` and `WEB_PUSH_KEYS_FILE` (web push,
 off without the subject), `TRUSTED_CLIENT_IP_HEADER` (rate limiting behind a proxy),
 `WEB_APP_DIR` (defaults to the web build in this checkout,
 if any), `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT` and `ADMIN_HOST` (admin panel, off unless the first is set) and

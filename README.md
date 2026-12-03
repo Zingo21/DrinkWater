@@ -315,7 +315,8 @@ app and a key on the server.
    docker compose logs server | grep "Push to"
    ```
    which should say the Android app's push is on. A host set up before this needs `setup.sh` run again once for the
-   `compose.yaml` that looks there; it keeps your `.env`. Outside Docker, point `FCM_SERVICE_ACCOUNT_FILE` at the key.
+   `compose.yaml` that mounts the folder (it keeps your `.env`), and a server release that looks there. Outside Docker,
+   point `FCM_SERVICE_ACCOUNT_FILE` at the key.
 4. Install the new APK. It registers for push when it starts, and from Android 13 asks to allow notifications.
 
 Without these the app and the server work as before, just without push. A key that is missing or isn't a service
@@ -400,7 +401,7 @@ Run the server with `./gradlew :server:run` (port 8080). Configuration via envir
 
 * `JWT_SECRET` – secret used to sign tokens. Required outside development mode.
 * `DATABASE_URL` – JDBC URL, defaults to `jdbc:sqlite:drinkwater.db`.
-* `FCM_SERVICE_ACCOUNT_FILE` – path to a Firebase service account key. Optional; enables push to the Android app. `compose.yaml` sets it to `firebase/service-account.json` next to itself.
+* `FCM_SERVICE_ACCOUNT_FILE` – path to a Firebase service account key. Optional; enables push to the Android app. The image sets it to `/run/firebase/service-account.json`, where `compose.yaml` mounts `firebase/` from next to itself.
 * `WEB_PUSH_SUBJECT` – a `mailto:` address or `https://` URL where push services can reach you. Optional; enables push
   notifications to the web app. `WEB_PUSH_KEYS_FILE` is where the server keeps its web push keys, default `vapid.keys`.
 * `WEB_APP_DIR` – the built web app to serve at `/`. Optional; see [Web app](#web-app-iphones-without-an-apple-developer-account).

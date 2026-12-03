@@ -27,9 +27,6 @@ services:
       ADMIN_HOST: 0.0.0.0
       # Push to the web app, see "Push notifications" in README.md. Off unless .env sets it.
       WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
-      # Push to the Android app through Firebase, see "Push notifications" in README.md: off until the project's service
-      # account key is in firebase/service-account.json next to this file (then `docker compose restart server`).
-      FCM_SERVICE_ACCOUNT_FILE: /run/firebase/service-account.json
       # Invite links open the Android app, see "Invite links that open the app" in README.md. Release images carry the
       # release key's fingerprint already; this replaces it when .env sets one.
       ANDROID_APP_CERT_SHA256: ${ANDROID_APP_CERT_SHA256:-}
@@ -40,6 +37,9 @@ services:
       - "127.0.0.1:8090:8090"
     volumes:
       - data:/data
+      # Push to the Android app through Firebase, see "Push notifications" in README.md: off until the project's service
+      # account key is in firebase/service-account.json next to this file (then `docker compose restart server`). The
+      # image looks for it there (Dockerfile).
       - ./firebase:/run/firebase:ro
 
   tunnel:
