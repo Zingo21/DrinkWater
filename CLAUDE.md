@@ -146,7 +146,8 @@ Every view model coroutine starts through `launchSafely`, whose handler prints t
 went wrong" instead of letting it reach the platform's last resort, which on the web stops Compose (a white page).
 Code catches `Exception` for expected failures; the shared client turns transport failures that aren't one (a browser's
 failed fetch is a `kotlin.Error`) into `ServerUnreachable`, so those are caught too.
-Snackbar messages are `Message`s, which can carry a button; a logged drink's has Undo. A drink that fails to send for
+Snackbar messages are `Message`s, which can carry a button; a logged drink's has Undo. `MainScreen`'s `MessageHost` shows
+them at the top, under the greeting, on the theme's surface: at the bottom they covered the drink button. A drink that fails to send for
 any reason but an answer from the server (not an `ApiError`) goes into `PendingDrinkStore` with its time and a random
 `clientId`, counts on the drink screen meanwhile, and `sendPendingDrinks` sends it later (on start, back on screen, after
 a drink got through, when the WebSocket reconnects, and every 30 seconds while any wait); the server logs a `clientId`

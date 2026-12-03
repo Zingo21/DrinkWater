@@ -1,12 +1,19 @@
 package org.erbeenjoyers.drinkwater.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.Badge
 import androidx.compose.material.BadgedBox
@@ -20,9 +27,11 @@ import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
 import androidx.compose.material.ScaffoldState
-import androidx.compose.material.Snackbar
 import androidx.compose.material.SnackbarHost
+import androidx.compose.material.SnackbarHostState
+import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
@@ -36,8 +45,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import drinkwater.composeapp.generated.resources.*
@@ -47,7 +58,6 @@ import org.erbeenjoyers.drinkwater.AppViewModel
 import org.erbeenjoyers.drinkwater.NotificationPrompt
 import org.erbeenjoyers.drinkwater.ThemeChoice
 import org.erbeenjoyers.drinkwater.api.UserDto
-import org.erbeenjoyers.drinkwater.invertedWater
 import org.erbeenjoyers.drinkwater.muted
 import org.erbeenjoyers.drinkwater.shallow
 import org.jetbrains.compose.resources.StringResource
@@ -111,18 +121,8 @@ fun MainScreen(
     Scaffold(
         scaffoldState = scaffoldState,
         backgroundColor = MaterialTheme.colors.background,
-        snackbarHost = { host ->
-            SnackbarHost(host) { data ->
-                Snackbar(
-                    data,
-                    backgroundColor = MaterialTheme.colors.onBackground,
-                    contentColor = MaterialTheme.colors.background,
-                    actionColor = MaterialTheme.colors.invertedWater,
-                    shape = MaterialTheme.shapes.small,
-                    elevation = 0.dp,
-                )
-            }
-        },
+        // Shown by MessageHost instead, at the top.
+        snackbarHost = {},
         topBar = {
             // The page's own colour rather than a coloured bar: the water on each screen is what should stand out.
             // With some room above it: the heading is big, and right under the status bar it looks squeezed against it.
@@ -206,56 +206,60 @@ fun MainScreen(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            NotificationBanner(
-                state = promptState,
-                onTurnOn = {
-                    promptState = NotificationPrompt.State.HIDDEN
-                    notificationPrompt?.ask { granted -> if (granted) viewModel.enablePush() else viewModel.notificationsBlocked() }
-                },
-                onDismiss = {
-                    promptState = NotificationPrompt.State.HIDDEN
-                    notificationPrompt?.dismiss()
-                },
-            )
-            Box(Modifier.fillMaxWidth().weight(1f)) {
-                when (tab) {
-                    Tab.Drink -> DrinkScreen(
-                        state = viewModel.home,
-                        stats = viewModel.stats.stats,
-                        onLogDrink = viewModel::logDrink,
-                        onRetry = viewModel::loadDrinks,
-                        customAmountMl = customAmountMl,
-                        onCustomAmountChange = onCustomAmountChange,
-                    )
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            Column(Modifier.fillMaxSize()) {
+                NotificationBanner(
+                    state = promptState,
+                    onTurnOn = {
+                        promptState = NotificationPrompt.State.HIDDEN
+                        notificationPrompt?.ask { granted -> if (granted) viewModel.enablePush() else viewModel.notificationsBlocked() }
+                    },
+                    onDismiss = {
+                        promptState = NotificationPrompt.State.HIDDEN
+                        notificationPrompt?.dismiss()
+                    },
+                )
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    when (tab) {
+                        Tab.Drink -> DrinkScreen(
+                            state = viewModel.home,
+                            stats = viewModel.stats.stats,
+                            onLogDrink = viewModel::logDrink,
+                            onRetry = viewModel::loadDrinks,
+                            customAmountMl = customAmountMl,
+                            onCustomAmountChange = onCustomAmountChange,
+                        )
 
-                    Tab.Stats -> StatsScreen(
-                        state = viewModel.stats,
-                        onSetGoal = viewModel::setDailyGoal,
-                        onDeleteDrink = viewModel::deleteDrink,
-                        onRetry = viewModel::refreshStats,
-                        onRangeChange = viewModel::showHistory,
-                    )
+                        Tab.Stats -> StatsScreen(
+                            state = viewModel.stats,
+                            onSetGoal = viewModel::setDailyGoal,
+                            onDeleteDrink = viewModel::deleteDrink,
+                            onRetry = viewModel::refreshStats,
+                            onRangeChange = viewModel::showHistory,
+                        )
 
-                    Tab.Friends -> FriendsScreen(
-                        state = viewModel.friends,
-                        userId = user.id,
-                        onAddFriend = viewModel::addFriend,
-                        onAccept = viewModel::acceptRequest,
-                        onDeleteRequest = viewModel::deleteRequest,
-                        onRemoveFriend = viewModel::removeFriend,
-                        onNudge = viewModel::nudge,
-                        onRetry = viewModel::refreshFriends,
-                        invite = viewModel.invite,
-                        inviteLink = inviteLink,
-                        onLoadInvite = viewModel::loadInvite,
-                        onResetInvite = viewModel::resetInvite,
-                        shareLink = shareLink,
-                    )
+                        Tab.Friends -> FriendsScreen(
+                            state = viewModel.friends,
+                            userId = user.id,
+                            onAddFriend = viewModel::addFriend,
+                            onAccept = viewModel::acceptRequest,
+                            onDeleteRequest = viewModel::deleteRequest,
+                            onRemoveFriend = viewModel::removeFriend,
+                            onNudge = viewModel::nudge,
+                            onRetry = viewModel::refreshFriends,
+                            invite = viewModel.invite,
+                            inviteLink = inviteLink,
+                            onLoadInvite = viewModel::loadInvite,
+                            onResetInvite = viewModel::resetInvite,
+                            shareLink = shareLink,
+                        )
 
-                    Tab.Feed -> FeedScreen(viewModel.feed)
+                        Tab.Feed -> FeedScreen(viewModel.feed)
+                    }
                 }
             }
+            // Over the screen, under the greeting: at the bottom it covered the drink screen's button.
+            MessageHost(scaffoldState.snackbarHostState, Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp, vertical = 8.dp))
         }
     }
 
@@ -298,5 +302,42 @@ fun MainScreen(
             },
             onDismiss = { editingReminders = false },
         )
+    }
+}
+
+/**
+ * The app's messages ("Logged: 250 ml water", with Undo), at the top of the screen under the greeting, where they cover
+ * none of its buttons, on the screen's own sheet colour like the rest of the app. Tapping one puts it away.
+ */
+@Composable
+private fun MessageHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(state, modifier) { data ->
+        val colors = MaterialTheme.colors
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = colors.surface,
+            contentColor = colors.onSurface,
+            border = BorderStroke(1.dp, colors.shallow),
+            elevation = 6.dp,
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().clickable { data.dismiss() },
+        ) {
+            Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(DropIcon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    data.message,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                )
+                val action = data.actionLabel
+                if (action != null) {
+                    TextButton(onClick = { data.performAction() }) {
+                        Text(action, color = colors.primary, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
+        }
     }
 }
