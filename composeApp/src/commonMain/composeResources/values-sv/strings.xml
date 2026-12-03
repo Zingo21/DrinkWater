@@ -153,6 +153,11 @@
     <string name="csv_time">Tid</string>
     <string name="csv_drink">Dryck</string>
     <string name="csv_amount">Mängd (ml)</string>
+    <string name="notifications">Notiser</string>
+    <string name="notify_friend_drinks">Vad vänner dricker</string>
+    <string name="notify_friend_goals">Vänners mål och märken</string>
+    <string name="notify_nudges">Puffar</string>
+    <string name="notify_requests_always">Vänförfrågningar kommer alltid.</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d dag i rad</item>
         <item quantity="other">%1$d dagar i rad</item>

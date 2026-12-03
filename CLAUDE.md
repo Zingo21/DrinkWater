@@ -97,7 +97,11 @@ summarized for push via `describe()`.
 - **Status codes the app depends on:** the app treats any 401 as an expired session and logs the user out, so a
   wrong password while logged in (change password, delete account) is 403, not 401.
 - **Notifications:** `NotificationService` sends to a user's open `/notifications` WebSockets (several devices
-  per user); if none got it, it pushes to their registered devices through `PushSender` in the background scope:
+  per user) and pushes to their registered devices that don't have one open and want that kind
+  (`Notification.kind`, `NotificationChoices`, chosen per device in the reminders dialog and sent with
+  `registerDevice`): each app makes a random `deviceId` (`DeviceIdStore`), registers with it and connects with
+  `?device=`; a device registered without one (older apps) is only pushed to while no connection is open. The pushes
+  go through `PushSender` in the background scope:
   `PlatformPushSender` sends `WEB` devices (token = the browser's subscription JSON) through `WebPushSender` and the
   rest through `FcmPushSender`, each `NoPush` when unconfigured. `ReminderService` runs a loop in the application
 scope that each minute pushes the reminders of devices that registered reminder settings (the web app's),

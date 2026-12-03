@@ -74,7 +74,7 @@ fun App(
         // Keyed on the server so that picking another one starts over with a fresh client.
         val viewModel = viewModel(key = serverUrl) {
             AppViewModel(
-                DrinkWaterApi(serverUrl, language = appLanguage()),
+                DrinkWaterApi(serverUrl, language = appLanguage()).apply { deviceId = DeviceIdStore(settings).id() },
                 SessionStore(settings),
                 ReminderStore(settings),
                 PendingDrinkStore(settings),

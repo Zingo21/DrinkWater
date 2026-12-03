@@ -6,6 +6,8 @@ import io.ktor.http.HttpStatusCode
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.DeviceRegistration
 import org.erbeenjoyers.drinkwater.api.Language
+import org.erbeenjoyers.drinkwater.api.MAX_DEVICE_ID_LENGTH
+import org.erbeenjoyers.drinkwater.api.NotificationChoices
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
@@ -32,6 +34,10 @@ class DeviceService(private val db: Db) {
             throw ApiException(HttpStatusCode.BadRequest, "Invalid reminder settings")
         }
         val timeZone = registration.timeZone?.also { parseTimeZone(it) }
+        val deviceId = registration.deviceId
+        if (deviceId != null && (deviceId.isBlank() || deviceId.length > MAX_DEVICE_ID_LENGTH)) {
+            throw ApiException(HttpStatusCode.BadRequest, "Invalid device id")
+        }
 
         fun fill(row: UpdateBuilder<*>) {
             row[DeviceTokens.userId] = userId
@@ -43,8 +49,18 @@ class DeviceService(private val db: Db) {
             row[DeviceTokens.timeZone] = timeZone
             row[DeviceTokens.language] = registration.language?.let { Language.of(it).tag }
             row[DeviceTokens.weeklySummary] = registration.weeklySummary
+            row[DeviceTokens.deviceId] = deviceId
+            row[DeviceTokens.friendDrinks] = registration.friendDrinks
+            row[DeviceTokens.friendGoals] = registration.friendGoals
+            row[DeviceTokens.nudges] = registration.nudges
         }
         db.query {
+            // A token the push service replaced leaves the device's old one behind, which would get every push twice.
+            if (deviceId != null) {
+                DeviceTokens.deleteWhere {
+                    (DeviceTokens.userId eq userId) and (DeviceTokens.deviceId eq deviceId) and (DeviceTokens.token neq token)
+                }
+            }
             val updated = DeviceTokens.update({ DeviceTokens.token eq token }) { fill(it) }
             if (updated == 0) {
                 DeviceTokens.insert {
@@ -88,4 +104,15 @@ class DeviceService(private val db: Db) {
     }
 }
 
-fun ResultRow.toDevice() = Device(this[DeviceTokens.token], this[DeviceTokens.platform], Language.of(this[DeviceTokens.language]))
+fun ResultRow.toDevice() = Device(
+    this[DeviceTokens.token],
+    this[DeviceTokens.platform],
+    Language.of(this[DeviceTokens.language]),
+    id = this[DeviceTokens.deviceId],
+    choices = NotificationChoices(
+        friendDrinks = this[DeviceTokens.friendDrinks],
+        friendGoals = this[DeviceTokens.friendGoals],
+        nudges = this[DeviceTokens.nudges],
+        weeklySummary = this[DeviceTokens.weeklySummary],
+    ),
+)

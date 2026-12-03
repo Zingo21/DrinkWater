@@ -50,6 +50,36 @@ sealed interface Notification {
     data class InviteAccepted(val friend: UserDto) : Notification
 }
 
+/** What a device can choose not to be told about, see [NotificationChoices]. [Friends] always comes. */
+enum class NotificationKind { FriendDrinks, FriendGoals, Nudges, Friends }
+
+val Notification.kind: NotificationKind
+    get() = when (this) {
+        is Notification.FriendDrank -> NotificationKind.FriendDrinks
+        is Notification.FriendReachedGoal, is Notification.FriendStreak -> NotificationKind.FriendGoals
+        is Notification.Nudge -> NotificationKind.Nudges
+        is Notification.FriendRequestReceived, is Notification.FriendRequestAccepted, is Notification.InviteAccepted ->
+            NotificationKind.Friends
+    }
+
+/**
+ * Which notifications a device wants, all of them unless the user turned some off: what friends drink, when they
+ * reach their goal or a badge, nudges, and the summary of the week. Friend requests always come.
+ */
+data class NotificationChoices(
+    val friendDrinks: Boolean = true,
+    val friendGoals: Boolean = true,
+    val nudges: Boolean = true,
+    val weeklySummary: Boolean = true,
+) {
+    fun wants(kind: NotificationKind): Boolean = when (kind) {
+        NotificationKind.FriendDrinks -> friendDrinks
+        NotificationKind.FriendGoals -> friendGoals
+        NotificationKind.Nudges -> nudges
+        NotificationKind.Friends -> true
+    }
+}
+
 /** A one-line description of [this] in [language], used in the app's feed and as the text of push notifications. */
 fun Notification.describe(language: Language = Language.English): String = when (language) {
     Language.English -> when (this) {

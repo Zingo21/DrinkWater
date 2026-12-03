@@ -282,9 +282,9 @@ fun MainScreen(
         RemindersDialog(
             current = viewModel.reminderSettings,
             // Only where the server can push this device anything.
-            weeklySummary = viewModel.weeklySummary.takeIf { viewModel.canPush },
-            onSave = { settings, weeklySummary ->
-                viewModel.changeReminderSettings(settings, weeklySummary)
+            notifications = viewModel.notificationChoices.takeIf { viewModel.canPush },
+            onSave = { settings, choices ->
+                viewModel.changeReminderSettings(settings, choices)
                 if (settings.enabled) {
                     onRemindersEnabled()
                     // Browsers: the reminders are pushes, so they need the permission the banner asks for. Asking

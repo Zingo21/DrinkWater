@@ -153,6 +153,11 @@
     <string name="csv_time">Time</string>
     <string name="csv_drink">Drink</string>
     <string name="csv_amount">Amount (ml)</string>
+    <string name="notifications">Notifications</string>
+    <string name="notify_friend_drinks">What friends drink</string>
+    <string name="notify_friend_goals">Friends\' goals and badges</string>
+    <string name="notify_nudges">Nudges</string>
+    <string name="notify_requests_always">Friend requests always come.</string>
     <plurals name="days_in_a_row">
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
