@@ -84,7 +84,11 @@ interface PushSender {
          * start.
          */
         private fun fcmFrom(file: File): PushSender? {
-            if (!file.isFile) return null
+            if (!file.isFile) {
+                // Said every start, so that "off" in the log comes with where the key should have been.
+                log.info("No Firebase service account key at {}, so no push to the Android app", file.path)
+                return null
+            }
             return try {
                 FcmPushSender(file)
             } catch (e: Exception) {
