@@ -29,6 +29,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -53,6 +54,7 @@ import org.erbeenjoyers.drinkwater.api.LoginRequest
 import org.erbeenjoyers.drinkwater.api.MAX_LOG_DELAY_DAYS
 import org.erbeenjoyers.drinkwater.api.NOTIFICATIONS_PROTOCOL
 import org.erbeenjoyers.drinkwater.api.Notification
+import org.erbeenjoyers.drinkwater.api.NotificationChoices
 import org.erbeenjoyers.drinkwater.api.RegisterRequest
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
 import org.erbeenjoyers.drinkwater.api.UserDto
@@ -551,6 +553,69 @@ class ApiTest {
             val stats = anna.stats("UTC")
             assertEquals(6, stats.streakDays)
             assertEquals(7, stats.bestStreakDays)
+        }
+    }
+
+    @Test
+    fun `a device with the app open isn't pushed to, the user's other devices are`() {
+        val push = RecordingPush()
+        apiTest(push) { client ->
+            val phone = DrinkWaterApi("http://localhost", client).apply { deviceId = "phone" }
+            val computer = DrinkWaterApi("http://localhost", client).apply { deviceId = "computer" }
+            val older = DrinkWaterApi("http://localhost", client)
+            val bertil = DrinkWaterApi("http://localhost", client)
+            val anna = phone.register("anna", "password123")
+            computer.token = phone.token
+            older.token = phone.token
+            bertil.register("bertil", "password123")
+            bertil.acceptFriendRequest(phone.sendFriendRequest("bertil").request.id)
+            phone.registerDevice("phone-token", DevicePlatform.ANDROID)
+            computer.registerDevice("computer-token", DevicePlatform.ANDROID)
+            push.drain()
+
+            coroutineScope {
+                // The app stays open on the computer for all of this.
+                val connected = CompletableDeferred<Unit>()
+                val received = Channel<Notification>(Channel.UNLIMITED)
+                val listening = launch { computer.notifications { connected.complete(Unit) }.collect { received.send(it) } }
+                withTimeout(5.seconds) { connected.await() }
+
+                bertil.nudge(anna.user.id)
+                // The computer shows it in the app; the phone in the pocket gets the push.
+                assertIs<Notification.Nudge>(withTimeout(5.seconds) { received.receive() })
+                assertEquals(listOf("phone-token"), push.drain().map { it.first })
+
+                // A device registered by an older app, without an id, can't be told apart from the computer.
+                older.registerDevice("older-token", DevicePlatform.ANDROID)
+                bertil.logDrink(bertil.drinks().first().id)
+                assertIs<Notification.FriendDrank>(withTimeout(5.seconds) { received.receive() })
+                assertEquals(listOf("phone-token"), push.drain().map { it.first })
+                listening.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun `a device only gets pushed the kinds of notification it wants`() {
+        val push = RecordingPush()
+        apiTest(push) { client ->
+            val anna = DrinkWaterApi("http://localhost", client).apply { deviceId = "phone" }
+            val bertil = DrinkWaterApi("http://localhost", client)
+            val annaUser = anna.register("anna", "password123").user
+            bertil.register("bertil", "password123")
+            bertil.acceptFriendRequest(anna.sendFriendRequest("bertil").request.id)
+            anna.registerDevice("phone-token", DevicePlatform.ANDROID, choices = NotificationChoices(friendDrinks = false))
+            push.drain()
+
+            bertil.logDrink(bertil.drinks().first().id)
+            assertTrue(push.drain().isEmpty(), "Anna turned friends' drinks off")
+            bertil.nudge(annaUser.id)
+            assertEquals(listOf("bertil nudged you: time for a drink of water"), push.drain().map { it.second.body })
+
+            // Registering again with the choices changed takes effect.
+            anna.registerDevice("phone-token", DevicePlatform.ANDROID)
+            bertil.logDrink(bertil.drinks().first().id, 300)
+            assertEquals(listOf("bertil drank 300 ml water"), push.drain().map { it.second.body })
         }
     }
 

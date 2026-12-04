@@ -37,11 +37,13 @@ import org.erbeenjoyers.drinkwater.api.FriendRequestDto
 import org.erbeenjoyers.drinkwater.api.FriendRequestResult
 import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
 import org.erbeenjoyers.drinkwater.api.Notification
+import org.erbeenjoyers.drinkwater.api.NotificationChoices
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
 import org.erbeenjoyers.drinkwater.api.STREAK_MILESTONES
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import org.erbeenjoyers.drinkwater.api.UserDto
 import org.erbeenjoyers.drinkwater.api.describe
+import org.erbeenjoyers.drinkwater.api.kind
 import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.client.ApiError
 import org.erbeenjoyers.drinkwater.client.DrinkWaterApi
@@ -49,8 +51,11 @@ import org.erbeenjoyers.drinkwater.reminders.nextReminder
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
-/** A one-off message for the snackbar, with a button labelled [actionLabel] that runs [action] when given. */
-class Message(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
+/**
+ * A one-off message for the snackbar, with a button labelled [actionLabel] that runs [action] when given. [long] keeps it
+ * up longer, for instructions that take a while to read.
+ */
+class Message(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null, val long: Boolean = false)
 
 /** [notice] is news for the user that isn't an error, e.g. that their account was deleted. */
 data class AuthState(val busy: Boolean = false, val error: String? = null, val notice: String? = null)
@@ -140,7 +145,7 @@ class AppViewModel(
         private set
     var reminderSettings by mutableStateOf(reminderStore.load())
         private set
-    var weeklySummary by mutableStateOf(reminderStore.loadWeeklySummary())
+    var notificationChoices by mutableStateOf(reminderStore.loadNotificationChoices())
         private set
     var account by mutableStateOf(AccountState())
         private set
@@ -314,15 +319,15 @@ class AppViewModel(
         planReminder()
     }
 
-    fun changeReminderSettings(settings: ReminderSettings, weeklySummary: Boolean = this.weeklySummary) {
+    fun changeReminderSettings(settings: ReminderSettings, choices: NotificationChoices = notificationChoices) {
         reminderStore.save(settings)
         reminderSettings = settings
-        val summaryChanged = weeklySummary != this.weeklySummary
-        reminderStore.saveWeeklySummary(weeklySummary)
-        this.weeklySummary = weeklySummary
+        val choicesChanged = choices != notificationChoices
+        reminderStore.saveNotificationChoices(choices)
+        notificationChoices = choices
         planReminder()
         // Without push permission yet there is no token, and the settings go along once there is one.
-        if (remindersFromServer || summaryChanged) registerForPush()
+        if (remindersFromServer || choicesChanged) registerForPush()
     }
 
     /** The user turned reminders on, but this device may not show notifications, so they can't arrive. */
@@ -682,7 +687,8 @@ class AppViewModel(
         val item = FeedItem(nextFeedId++, notification, Clock.System.now())
         feed = feed.copy(items = (listOf(item) + feed.items).take(MAX_FEED_ITEMS))
         refreshFriends()
-        say(notification.describe(appLanguage()))
+        // In the feed all the same; the message is what the user may have turned off, like the push.
+        if (notificationChoices.wants(notification.kind)) say(notification.describe(appLanguage()))
     }
 
     private fun authenticate(request: suspend () -> AuthResponse) {
@@ -763,13 +769,19 @@ class AppViewModel(
     }
 
     /** Registers for push right away, e.g. once the user has allowed notifications in the browser. */
-    fun enablePush() = registerForPush()
+    fun enablePush() = registerForPush(userAsked = true)
+
+    /** The user tapped Turn on, but the browser said no. */
+    fun notificationsBlocked() {
+        launchInSession { say(getString(Res.string.notifications_denied), long = true) }
+    }
 
     /**
      * Tells the server where to push this user's notifications. Done on every start because the
-     * token can change; failing is fine, the app then just has no push until next time.
+     * token can change; failing is fine, the app then just has no push until next time. Only when the user has just
+     * asked for notifications ([userAsked]) does a browser that won't subscribe get a word about why.
      */
-    private fun registerForPush() {
+    private fun registerForPush(userAsked: Boolean = false) {
         val push = push ?: return
         launchInSession {
             try {
@@ -779,9 +791,13 @@ class AppViewModel(
                     push.platform,
                     reminders = reminderSettings.takeIf { push.remindersFromServer },
                     timeZone = timeZone(),
-                    weeklySummary = weeklySummary,
+                    choices = notificationChoices,
                 )
                 registeredPushToken = token
+            } catch (e: PushUnavailable) {
+                if (userAsked) {
+                    say(getString(if (e.blockedByBrave) Res.string.push_blocked_brave else Res.string.push_unavailable), long = true)
+                }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
             }
@@ -861,8 +877,8 @@ class AppViewModel(
         else -> getString(Res.string.server_unreachable)
     }
 
-    private suspend fun say(text: String, undo: (() -> Unit)? = null) {
-        _messages.send(Message(text, if (undo != null) getString(Res.string.undo) else null, undo))
+    private suspend fun say(text: String, undo: (() -> Unit)? = null, long: Boolean = false) {
+        _messages.send(Message(text, if (undo != null) getString(Res.string.undo) else null, undo, long))
     }
 
     private fun newSessionJob(): Job = SupervisorJob(viewModelScope.coroutineContext.job)

@@ -42,6 +42,7 @@ import org.erbeenjoyers.drinkwater.api.NOTIFICATIONS_PROTOCOL
 import org.erbeenjoyers.drinkwater.api.ChangePasswordRequest
 import org.erbeenjoyers.drinkwater.api.DeleteAccountRequest
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
+import org.erbeenjoyers.drinkwater.api.DEVICE_PARAMETER
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.DeviceRegistration
 import org.erbeenjoyers.drinkwater.api.InviteAcceptRequest
@@ -62,6 +63,7 @@ import org.erbeenjoyers.drinkwater.api.Language
 import org.erbeenjoyers.drinkwater.api.LogOutOthersRequest
 import org.erbeenjoyers.drinkwater.api.LoginRequest
 import org.erbeenjoyers.drinkwater.api.Notification
+import org.erbeenjoyers.drinkwater.api.NotificationChoices
 import org.erbeenjoyers.drinkwater.api.RegisterRequest
 import org.erbeenjoyers.drinkwater.api.StatsDto
 import org.erbeenjoyers.drinkwater.api.UserDto
@@ -92,12 +94,19 @@ class DrinkWaterApi(
     /** Sent as `Authorization: Bearer <token>`. Set by [register] and [login]; restore it yourself after a restart. */
     var token: String? = null
 
+    /** This device's id, see [DeviceRegistration.deviceId], sent by [registerDevice] and [notifications]. */
+    var deviceId: String? = null
+
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val notificationsUrl = URLBuilder(baseUrl).apply {
+    private val notificationsBase = URLBuilder(baseUrl).apply {
         protocol = if (protocol.isSecure()) URLProtocol.WSS else URLProtocol.WS
         appendPathSegments("notifications")
     }.buildString()
+
+    /** Asked for each time, since [deviceId] can be set after the client was made. */
+    private val notificationsUrl: String
+        get() = URLBuilder(notificationsBase).apply { deviceId?.let { parameters.append(DEVICE_PARAMETER, it) } }.buildString()
 
     private val client = httpClient.config {
         expectSuccess = false
@@ -293,19 +302,32 @@ class DrinkWaterApi(
     /**
      * Makes this device get the logged-in user's push notifications. [deviceToken] comes from Firebase Cloud
      * Messaging, or for [DevicePlatform.WEB] is the browser's push subscription as JSON. With [reminders] the
-     * server also pushes the device's drink reminders, and with [weeklySummary] a summary on Sunday evenings, see
-     * [DeviceRegistration].
+     * server also pushes the device's drink reminders. [choices] say which notifications it wants, the summary of the
+     * week on Sunday evenings among them, see [DeviceRegistration].
      */
     suspend fun registerDevice(
         deviceToken: String,
         platform: DevicePlatform,
         reminders: ReminderSettings? = null,
         timeZone: String? = null,
-        weeklySummary: Boolean = true,
+        choices: NotificationChoices = NotificationChoices(),
     ) {
         client.put("/me/devices") {
             authorize()
-            jsonBody(DeviceRegistration(deviceToken, platform, reminders, timeZone, language?.tag, weeklySummary))
+            jsonBody(
+                DeviceRegistration(
+                    deviceToken,
+                    platform,
+                    reminders,
+                    timeZone,
+                    language?.tag,
+                    weeklySummary = choices.weeklySummary,
+                    deviceId = deviceId,
+                    friendDrinks = choices.friendDrinks,
+                    friendGoals = choices.friendGoals,
+                    nudges = choices.nudges,
+                ),
+            )
         }.result<Unit>()
     }
 

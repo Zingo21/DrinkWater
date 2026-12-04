@@ -275,9 +275,11 @@ echo "ANDROID_APP_CERT_SHA256=AB:CD:…" >> ~/drinkwater/.env
 
 ## Push notifications
 
-A user with the app open gets notifications over the WebSocket. Otherwise the server pushes them to their
-devices: the Android app through Firebase Cloud Messaging (FCM), the web app with Web Push. Each is off until
-it is set up.
+A device with the app open gets notifications over the WebSocket; the user's other devices get them as pushes: the
+Android app through Firebase Cloud Messaging (FCM), the web app with Web Push. Each is off until it is set up. With
+the app open on a computer, the phone in the pocket still gets the push. Under the settings icon each device chooses
+what it wants: what friends drink, friends' goals and badges, nudges and the summary of the week. Friend requests
+always come.
 
 ### Web app
 
@@ -448,10 +450,10 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | DELETE 🔒 | `/me/drinks/{id}` | Remove one of your logs |
 | GET 🔒 | `/me/stats` | Today's total, daily goal, streak, best streak (for the badges) and the last seven days, or the last `days` (up to 366). `tz` is an IANA time zone such as `Europe/Stockholm` (default UTC) |
 | PUT 🔒 | `/me/goal` | Set your daily goal in ml |
-| PUT 🔒 | `/me/devices` | Register this device for push: its FCM token, or a browser's push subscription (`WEB`). Optional `reminders` and `timeZone` make the server push its drink reminders, and `weeklySummary` (default true) the summary on Sunday evenings |
+| PUT 🔒 | `/me/devices` | Register this device for push: its FCM token, or a browser's push subscription (`WEB`). Optional `reminders` and `timeZone` make the server push its drink reminders; `weeklySummary`, `friendDrinks`, `friendGoals` and `nudges` (all default true) say which notifications it wants, and `deviceId` is the app's own id for the device, which it also connects to `/notifications` with |
 | GET | `/push/web-key` | The key browsers subscribe to web push with; 404 when web push is off |
 | DELETE 🔒 | `/me/devices/{token}` | Stop pushing to a device, e.g. on log-out |
-| WS 🔒 | `/notifications` | Live notifications as JSON while the app is open |
+| WS 🔒 | `/notifications` | Live notifications as JSON while the app is open. `device` names the device as it registered, so that it isn't pushed what it already shows |
 | GET | `/health` | `OK` when the server is up and can reach its database, otherwise 503. For Docker and uptime monitors |
 | GET | `/version` | The version the server runs, which the apps show under the login form and in the account menu |
 | GET | `/invite` | The web app, for invite links (the code is in the fragment, which the browser keeps to itself) |

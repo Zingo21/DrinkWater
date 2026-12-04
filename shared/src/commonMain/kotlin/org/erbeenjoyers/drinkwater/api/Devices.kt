@@ -13,7 +13,11 @@ enum class DevicePlatform { ANDROID, IOS, WEB }
  * [timeZone] (an IANA id, default UTC). Each registration replaces the previous one's, so null turns them off.
  * Only the web app sends them; the Android app schedules its own.
  *
- * [weeklySummary] makes the server push a summary of the week on Sunday evenings, in [timeZone].
+ * [weeklySummary] makes the server push a summary of the week on Sunday evenings, in [timeZone]; [friendDrinks],
+ * [friendGoals] and [nudges] are the kinds of [Notification] it wants pushed, see [NotificationChoices].
+ *
+ * [deviceId] is the app's own random id for this device, which it also connects to `/notifications` with: while the
+ * app is open there, the server leaves this device out of the pushes and sends to the user's other devices.
  */
 @Serializable
 data class DeviceRegistration(
@@ -24,7 +28,17 @@ data class DeviceRegistration(
     /** The app's [Language] tag, which the server writes this device's push notifications in. */
     val language: String? = null,
     val weeklySummary: Boolean = true,
+    val deviceId: String? = null,
+    val friendDrinks: Boolean = true,
+    val friendGoals: Boolean = true,
+    val nudges: Boolean = true,
 )
+
+/** The longest [DeviceRegistration.deviceId]. */
+const val MAX_DEVICE_ID_LENGTH = 64
+
+/** The query parameter of `/notifications` that names the device, see [DeviceRegistration.deviceId]. */
+const val DEVICE_PARAMETER = "device"
 
 /** The server's VAPID public key (base64url): the `applicationServerKey` browsers subscribe with. */
 @Serializable

@@ -89,5 +89,13 @@ object DeviceTokens : Table() {
 
     /** Whether the device gets the summary of the week on Sunday evenings ([services.WeeklySummaryService]). */
     val weeklySummary = bool("weekly_summary").default(true)
+
+    /** The app's id for the device, which its `/notifications` connection names too; null from older apps. */
+    val deviceId = varchar("device_id", 64).nullable()
+
+    /** The kinds of notification the device wants pushed, see [org.erbeenjoyers.drinkwater.api.NotificationChoices]. */
+    val friendDrinks = bool("notify_friend_drinks").default(true)
+    val friendGoals = bool("notify_friend_goals").default(true)
+    val nudges = bool("notify_nudges").default(true)
     override val primaryKey = PrimaryKey(id)
 }

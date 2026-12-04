@@ -97,7 +97,11 @@ summarized for push via `describe()`.
 - **Status codes the app depends on:** the app treats any 401 as an expired session and logs the user out, so a
   wrong password while logged in (change password, delete account) is 403, not 401.
 - **Notifications:** `NotificationService` sends to a user's open `/notifications` WebSockets (several devices
-  per user); if none got it, it pushes to their registered devices through `PushSender` in the background scope:
+  per user) and pushes to their registered devices that don't have one open and want that kind
+  (`Notification.kind`, `NotificationChoices`, chosen per device in the reminders dialog and sent with
+  `registerDevice`): each app makes a random `deviceId` (`DeviceIdStore`), registers with it and connects with
+  `?device=`; a device registered without one (older apps) is only pushed to while no connection is open. The pushes
+  go through `PushSender` in the background scope:
   `PlatformPushSender` sends `WEB` devices (token = the browser's subscription JSON) through `WebPushSender` and the
   rest through `FcmPushSender`, each `NoPush` when unconfigured. `ReminderService` runs a loop in the application
 scope that each minute pushes the reminders of devices that registered reminder settings (the web app's),
@@ -142,7 +146,8 @@ Every view model coroutine starts through `launchSafely`, whose handler prints t
 went wrong" instead of letting it reach the platform's last resort, which on the web stops Compose (a white page).
 Code catches `Exception` for expected failures; the shared client turns transport failures that aren't one (a browser's
 failed fetch is a `kotlin.Error`) into `ServerUnreachable`, so those are caught too.
-Snackbar messages are `Message`s, which can carry a button; a logged drink's has Undo. A drink that fails to send for
+Snackbar messages are `Message`s, which can carry a button; a logged drink's has Undo. `MainScreen`'s `MessageHost` shows
+them at the top, under the greeting, on the theme's surface: at the bottom they covered the drink button. A drink that fails to send for
 any reason but an answer from the server (not an `ApiError`) goes into `PendingDrinkStore` with its time and a random
 `clientId`, counts on the drink screen meanwhile, and `sendPendingDrinks` sends it later (on start, back on screen, after
 a drink got through, when the WebSocket reconnects, and every 30 seconds while any wait); the server logs a `clientId`
@@ -186,7 +191,10 @@ Compose doesn't know a browser's safe area (an iPhone's home indicator under a w
 `main.kt` reads `env(safe-area-inset-*)` from an invisible element and passes it to `App` as `safeArea`, which adds it
 to `WindowInsets.safeDrawing`; the bottom edge goes to the bottom navigation, whose background reaches under it.
 `WebPush.kt` is both its `PushRegistration` and its `NotificationPrompt` (the "Turn on" banner in `MainScreen`;
-browsers only ask for permission from a click), and `resources/sw.js` shows the pushes. Browsers can't schedule a
+browsers only ask for permission from a click), and `resources/sw.js` shows the pushes. Its `token()` throws
+`PushUnavailable` when the browser won't subscribe (Brave keeps push off unless "Use Google services for push
+messaging" is on, `blockedByBrave`) or doesn't answer within 15 s; `AppViewModel` only says so when the user just asked
+(`enablePush`), and a refused permission from the banner gets `notificationsBlocked`. Browsers can't schedule a
 notification, so the web app's reminders come from the server: `WebPush.remindersFromServer` makes `AppViewModel`
 send the device's `ReminderSettings` and time zone with every `registerDevice`.
 Playwright's Chromium can't subscribe to a real push service (no Google API keys, and none in incognito contexts). Time zones need the `@js-joda/timezone` npm package it references.
@@ -213,7 +221,8 @@ included. Plain HTTP is only allowed in debug (`androidApp/src/debug/AndroidMani
 
 - Code comments are in English. KDoc explains why, not what; match the existing density.
 - UI text is never written inline: it is in `composeResources/values/strings.xml` (English) and
-  `values-sv/strings.xml` (Swedish), always both, read with `stringResource` / `pluralStringResource` in composables
+  `values-sv/strings.xml` (Swedish), always both (Compose resources don't take Android's backslash escapes: write `'`
+  and `"` as they are, or Swedish ” ”), read with `stringResource` / `pluralStringResource` in composables
   and `getString` in `AppViewModel`. `appLanguage()` is the app's `Language` (shared `api/Language.kt`) for text made in
   code: `Notification.describe(language)`, `drinkName`/`drinkLabel` (the server's drinks, seeded by `DatabaseFactory` and
 added to older databases on start-up, have Swedish names that these translate), weekday and month
