@@ -168,6 +168,10 @@ fun MainScreen(
                             }
                             DropdownMenuItem(onClick = {
                                 menuOpen = false
+                                viewModel.openAccountDialog(AccountDialog.Feedback)
+                            }) { Text(stringResource(Res.string.send_feedback)) }
+                            DropdownMenuItem(onClick = {
+                                menuOpen = false
                                 viewModel.logout()
                             }) { Text(stringResource(Res.string.log_out)) }
                             if (version != null) {
@@ -277,6 +281,11 @@ fun MainScreen(
         AccountDialog.DeleteAccount -> DeleteAccountDialog(
             state = viewModel.account,
             onDelete = viewModel::deleteAccount,
+            onDismiss = viewModel::closeAccountDialog,
+        )
+        AccountDialog.Feedback -> FeedbackDialog(
+            state = viewModel.account,
+            onSend = viewModel::sendFeedback,
             onDismiss = viewModel::closeAccountDialog,
         )
         null -> Unit

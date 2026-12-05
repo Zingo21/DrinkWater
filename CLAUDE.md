@@ -129,7 +129,10 @@ zone to devices that registered with `weeklySummary` (all platforms with push se
   from `Application.module` only when `ADMIN_TAILSCALE_USERS` is set. It trusts `tailscale serve` for identity
   (`Tailscale-User-Login`, which serve strips from incoming requests), refuses Funnel traffic
   (`Tailscale-Funnel-Request`) and POSTs without `Sec-Fetch-Site: same-origin`. Queries live in
-  `services/AdminService.kt`; changes reuse `UserService`. In Docker it listens on 0.0.0.0 and `compose.yaml`
+  `services/AdminService.kt`; changes reuse `UserService`. Its Feedback page lists what users sent with the account
+  menu's Suggest an idea (`POST /me/feedback`, `FeedbackService`, table `Feedback`, deleted with the account; at most
+  `MAX_FEEDBACK_PER_DAY` a day, counted in the database), with the app's `platform` and `appVersion`, which `App` gets
+  from each entry point. In Docker it listens on 0.0.0.0 and `compose.yaml`
   publishes it on the VM's 127.0.0.1 only; the Cloudflare tunnel must never point at it (README, "Admin panel").
 - **Commands:** `main(args)` runs a maintenance command from `Commands.kt` instead of the server when given
   arguments. They work on the database directly and can run while the server is up.

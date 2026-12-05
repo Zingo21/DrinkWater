@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.collectLatest
+import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.client.DrinkWaterApi
 import org.erbeenjoyers.drinkwater.ui.AuthScreen
 import org.erbeenjoyers.drinkwater.ui.MainScreen
@@ -35,6 +36,7 @@ import org.erbeenjoyers.drinkwater.ui.ServerChoice
  * @param reminders shows the user's own drink reminders, or null where they aren't supported.
  * @param onRemindersEnabled called when the user turns reminders on, e.g. to ask for permission to notify.
  * @param notificationPrompt asks the user to allow notifications where the platform needs that from inside the app.
+ * @param platform which app this is, sent along with feedback.
  * @param appVersion this app's version, shown next to the server's (see [versionText]); null in the web app, which is
  *   the server's own.
  * @param invite an invite code the app was opened with (see [inviteLink]), accepted once someone is logged in.
@@ -54,6 +56,7 @@ fun App(
     reminders: ReminderScheduler? = null,
     onRemindersEnabled: () -> Unit = {},
     notificationPrompt: NotificationPrompt? = null,
+    platform: DevicePlatform? = null,
     appVersion: String? = null,
     invite: String? = null,
     onInviteTaken: () -> Unit = {},
@@ -80,6 +83,8 @@ fun App(
                 PendingDrinkStore(settings),
                 push,
                 reminders,
+                platform,
+                appVersion,
             )
         }
         LaunchedEffect(viewModel, invite) {

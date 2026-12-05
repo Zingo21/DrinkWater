@@ -4,6 +4,7 @@ import auth.PasswordHasher
 import database.Db
 import database.DeviceTokens
 import database.DrinkLogs
+import database.Feedback
 import database.Friendships
 import database.Users
 import io.ktor.http.HttpStatusCode
@@ -115,6 +116,7 @@ class UserService(private val db: Db) {
     suspend fun deleteUser(userId: Int) {
         db.query {
             DeviceTokens.deleteWhere { DeviceTokens.userId eq userId }
+            Feedback.deleteWhere { Feedback.userId eq userId }
             DrinkLogs.deleteWhere { DrinkLogs.userId eq userId }
             Friendships.deleteWhere { (requesterId eq userId) or (addresseeId eq userId) }
             Users.deleteWhere { Users.id eq userId }

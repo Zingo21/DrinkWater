@@ -17,11 +17,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.AccountState
+import org.erbeenjoyers.drinkwater.api.MAX_FEEDBACK_LENGTH
+import org.erbeenjoyers.drinkwater.muted
 import org.jetbrains.compose.resources.stringResource
 
 /** What the server requires, see UserService; shown under every new password field. */
@@ -128,6 +131,55 @@ fun LogOutOthersDialog(state: AccountState, onLogOut: () -> Unit, onDismiss: () 
         confirmButton = {
             TextButton(onClick = onLogOut, enabled = !state.busy) {
                 Text(stringResource(if (state.busy) Res.string.logging_out else Res.string.log_out_others))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !state.busy) { Text(stringResource(Res.string.cancel)) }
+        },
+    )
+}
+
+/** An idea or a problem for whoever runs the server, who reads it in the admin panel. */
+@Composable
+fun FeedbackDialog(state: AccountState, onSend: (text: String) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val tooLong = text.trim().length > MAX_FEEDBACK_LENGTH
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.send_feedback)) },
+        text = {
+            Column {
+                Text(stringResource(Res.string.feedback_text), style = MaterialTheme.typography.body2)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text(stringResource(Res.string.feedback_label)) },
+                    enabled = !state.busy,
+                    isError = tooLong,
+                    minLines = 4,
+                    maxLines = 8,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                // Only once it matters, so a short message isn't watched by a counter.
+                if (text.length > MAX_FEEDBACK_LENGTH - 200) {
+                    Text(
+                        "${text.trim().length} / $MAX_FEEDBACK_LENGTH",
+                        color = if (tooLong) MaterialTheme.colors.error else MaterialTheme.colors.muted,
+                        style = MaterialTheme.typography.caption,
+                    )
+                }
+                state.error?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colors.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSend(text) }, enabled = !state.busy && text.isNotBlank() && !tooLong) {
+                Text(stringResource(if (state.busy) Res.string.sending else Res.string.send))
             }
         },
         dismissButton = {

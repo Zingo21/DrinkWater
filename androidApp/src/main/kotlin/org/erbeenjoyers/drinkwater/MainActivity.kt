@@ -1,5 +1,6 @@
 package org.erbeenjoyers.drinkwater
 
+import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
                 push,
                 reminders,
                 onRemindersEnabled = ::askForNotificationPermission,
+                platform = DevicePlatform.ANDROID,
                 appVersion = BuildConfig.VERSION_NAME,
                 shareLink = ::shareLink,
                 saveFile = ::saveFile,

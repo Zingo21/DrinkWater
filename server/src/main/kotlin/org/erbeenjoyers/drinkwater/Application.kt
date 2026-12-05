@@ -41,6 +41,7 @@ import routes.PASSWORD_RATE_LIMIT
 import routes.authRoutes
 import routes.deviceRoutes
 import routes.drinkRoutes
+import routes.feedbackRoutes
 import routes.friendRoutes
 import routes.androidAppLinks
 import routes.healthRoutes
@@ -51,6 +52,7 @@ import services.AdminService
 import services.ApiException
 import services.DeviceService
 import services.DrinkService
+import services.FeedbackService
 import services.FriendService
 import services.NotificationService
 import services.ReminderService
@@ -115,6 +117,7 @@ fun Application.module(config: AppConfig, push: PushSender = PushSender.fromConf
     val userService = UserService(db)
     val friendService = FriendService(db, userService, notificationService)
     val drinkService = DrinkService(db, userService, friendService, notificationService)
+    val feedbackService = FeedbackService(db, config.version)
 
     // These run in the application's scope, so they stop with the server.
     val reminderService = ReminderService(db, deviceService, push)
@@ -122,7 +125,7 @@ fun Application.module(config: AppConfig, push: PushSender = PushSender.fromConf
     val weeklySummaryService = WeeklySummaryService(db, deviceService, push)
     launch { weeklySummaryService.run() }
 
-    config.admin?.let { startAdminPanel(it, AdminService(db), userService, notificationService) }
+    config.admin?.let { startAdminPanel(it, AdminService(db), userService, notificationService, feedbackService) }
 
     install(Authentication) {
         jwt {
@@ -156,6 +159,7 @@ fun Application.module(config: AppConfig, push: PushSender = PushSender.fromConf
         drinkRoutes(drinkService, userService)
         notificationRoutes(notificationService)
         deviceRoutes(deviceService, push)
+        feedbackRoutes(feedbackService)
         healthRoutes(db)
         versionRoutes(config.version)
         config.androidApp?.let { androidAppLinks(it) }

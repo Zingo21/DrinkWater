@@ -19,6 +19,8 @@ your daily goal, and your friends get a notification when you drink, reach your 
 - **Reminders** when you haven't logged a drink for a while, only during the hours you choose.
 - **A weekly summary** on Sunday evenings: on how many days you reached your goal, and how much you drank a day.
 - **Dark mode**: follows the phone or computer, or light or dark as picked under Appearance in the account menu.
+- **Ideas and problems** go straight to whoever runs the server: Suggest an idea in the account menu, read in the
+  [admin panel](#admin-panel).
 - **English and Swedish**, following the phone's or browser's language, push notifications included.
 
 It runs as an **Android app** and as a **web app** that iPhones add to their Home Screen (no paid Apple developer
@@ -139,7 +141,8 @@ yes turns them on.
 ### Admin panel
 
 The admin panel lists everyone with when they joined, their last drink, drinks in the last week and friends, and
-can reset a password or delete an account. Only you can reach it: it is a separate port that is published on the
+can reset a password or delete an account. Under Feedback it shows the ideas and problems people sent with Suggest an
+idea in the app's account menu, with who sent them from which app and version; mark each one done once dealt with. Only you can reach it: it is a separate port that is published on the
 VM's own 127.0.0.1, and [Tailscale](https://tailscale.com) makes that port reachable from your own devices and
 nobody else's. The app itself stays on the Cloudflare Tunnel or Funnel as before.
 
@@ -450,6 +453,7 @@ so the app and the server use the same models. Endpoints marked 🔒 need an `Au
 | DELETE 🔒 | `/me/drinks/{id}` | Remove one of your logs |
 | GET 🔒 | `/me/stats` | Today's total, daily goal, streak, best streak (for the badges) and the last seven days, or the last `days` (up to 366). `tz` is an IANA time zone such as `Europe/Stockholm` (default UTC) |
 | PUT 🔒 | `/me/goal` | Set your daily goal in ml |
+| POST 🔒 | `/me/feedback` | Send an idea or a problem (`text`, up to 2000 characters, with the app's `platform` and `appVersion`) to the [admin panel](#admin-panel); at most ten a day |
 | PUT 🔒 | `/me/devices` | Register this device for push: its FCM token, or a browser's push subscription (`WEB`). Optional `reminders` and `timeZone` make the server push its drink reminders; `weeklySummary`, `friendDrinks`, `friendGoals` and `nudges` (all default true) say which notifications it wants, and `deviceId` is the app's own id for the device, which it also connects to `/notifications` with |
 | GET | `/push/web-key` | The key browsers subscribe to web push with; 404 when web push is off |
 | DELETE 🔒 | `/me/devices/{token}` | Stop pushing to a device, e.g. on log-out |

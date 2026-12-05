@@ -99,3 +99,19 @@ object DeviceTokens : Table() {
     val nudges = bool("notify_nudges").default(true)
     override val primaryKey = PrimaryKey(id)
 }
+
+/** Ideas and problems users sent from the app, read in the admin panel ([services.FeedbackService]). */
+object Feedback : Table() {
+    val id = integer("id").autoIncrement()
+    val userId = integer("user_id").references(Users.id).index()
+    val text = text("text")
+    val platform = enumerationByName<DevicePlatform>("platform", 10).nullable()
+    /** The native app's version; null from the web app, which is [serverVersion]. */
+    val appVersion = varchar("app_version", 32).nullable()
+    /** What the server ran when it arrived, see [config.AppConfig.version]. */
+    val serverVersion = varchar("server_version", 64)
+    val createdAt = long("created_at")
+    /** Set in the admin panel once it has been dealt with. */
+    val done = bool("done").default(false)
+    override val primaryKey = PrimaryKey(id)
+}

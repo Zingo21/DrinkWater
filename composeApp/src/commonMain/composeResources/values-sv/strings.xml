@@ -148,6 +148,12 @@
     <string name="all_badges">Alla märken tagna. Fortsätt så!</string>
     <string name="new_badge_message">Dagsmålet nått, %1$d dagar i rad: ett nytt märke!</string>
     <string name="export_history">Exportera historik</string>
+    <string name="send_feedback">Tipsa om en idé</string>
+    <string name="feedback_text">Har du en idé, eller är det något som inte fungerar? Skriv det här så hamnar det hos den som driver servern.</string>
+    <string name="feedback_label">Din idé eller ditt problem</string>
+    <string name="feedback_sent">Tack! Ditt meddelande är skickat.</string>
+    <string name="send">Skicka</string>
+    <string name="sending">Skickar…</string>
     <string name="nothing_to_export">Inget att exportera ännu. Drycker du loggar hamnar i filen.</string>
     <string name="csv_date">Datum</string>
     <string name="csv_time">Tid</string>

@@ -51,6 +51,8 @@ import org.erbeenjoyers.drinkwater.api.FriendRequestResult
 import org.erbeenjoyers.drinkwater.api.FriendRequestsResponse
 import org.erbeenjoyers.drinkwater.api.LeaderboardEntryDto
 import org.erbeenjoyers.drinkwater.api.LoginRequest
+import org.erbeenjoyers.drinkwater.api.MAX_FEEDBACK_LENGTH
+import org.erbeenjoyers.drinkwater.api.MAX_FEEDBACK_PER_DAY
 import org.erbeenjoyers.drinkwater.api.MAX_LOG_DELAY_DAYS
 import org.erbeenjoyers.drinkwater.api.NOTIFICATIONS_PROTOCOL
 import org.erbeenjoyers.drinkwater.api.Notification
@@ -282,6 +284,24 @@ class ApiTest {
             setBody(DrinkLogRequest(1))
         }
         assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun `feedback is checked and limited to a few a day`() = apiTest { client ->
+        val api = DrinkWaterApi("http://localhost", client, language = Language.Swedish)
+        api.register("anna", "password123")
+
+        val blank = assertFailsWith<ApiError> { api.sendFeedback("   ") }
+        assertEquals(HttpStatusCode.BadRequest, blank.status)
+        assertEquals("Skriv något först", blank.message)
+        val long = assertFailsWith<ApiError> { api.sendFeedback("a".repeat(MAX_FEEDBACK_LENGTH + 1)) }
+        assertEquals(HttpStatusCode.BadRequest, long.status)
+
+        repeat(MAX_FEEDBACK_PER_DAY) { api.sendFeedback("Idea $it", DevicePlatform.ANDROID, "1.2.0") }
+        assertEquals(HttpStatusCode.TooManyRequests, assertFailsWith<ApiError> { api.sendFeedback("One more") }.status)
+
+        val loggedOut = DrinkWaterApi("http://localhost", client)
+        assertEquals(HttpStatusCode.Unauthorized, assertFailsWith<ApiError> { loggedOut.sendFeedback("Hi") }.status)
     }
 
     @Test

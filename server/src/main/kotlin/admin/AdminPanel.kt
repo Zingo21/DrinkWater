@@ -46,8 +46,11 @@ import kotlinx.html.thead
 import kotlinx.html.title
 import kotlinx.html.tr
 import kotlinx.html.unsafe
+import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.slf4j.LoggerFactory
 import services.AdminService
+import services.FeedbackEntry
+import services.FeedbackService
 import services.NotificationService
 import services.UserService
 import java.time.Instant
@@ -73,6 +76,7 @@ fun Application.adminModule(
     admin: AdminService,
     users: UserService,
     notifications: NotificationService,
+    feedback: FeedbackService,
 ) {
     install(TailscaleAccess) {
         allowedLogins = config.allowedLogins
@@ -82,6 +86,7 @@ fun Application.adminModule(
         get("/") {
             val overview = admin.overview()
             val all = admin.users()
+            val newFeedback = feedback.newCount()
             call.respondHtml {
                 page("DrinkWater admin") {
                     h1 { +"DrinkWater admin" }
@@ -91,6 +96,10 @@ fun Application.adminModule(
                         stat(overview.activeLast7Days, "active last 7 days")
                         stat(overview.drinksLast24Hours, "drinks last 24 hours")
                         stat(overview.mlLast24Hours, "ml last 24 hours")
+                    }
+                    p {
+                        a("/feedback") { +"Feedback" }
+                        +if (newFeedback == 0) " · nothing new" else " · $newFeedback new"
                     }
                     h2 { +"Users" }
                     table {
@@ -124,6 +133,30 @@ fun Application.adminModule(
                     if (all.isEmpty()) p { +"Nobody has signed up yet." }
                     p("whoami") { +"Signed in through Tailscale as ${call.adminLogin}." }
                 }
+            }
+        }
+
+        get("/feedback") {
+            val (open, done) = feedback.all().partition { !it.done }
+            call.respondHtml {
+                page("Feedback") {
+                    p { a("/") { +"← Users" } }
+                    h1 { +"Feedback" }
+                    if (open.isEmpty()) p { +"Nothing new. Ideas and problems sent from the app show up here." }
+                    open.forEach { feedbackCard(it) }
+                    if (done.isNotEmpty()) {
+                        h2 { +"Done" }
+                        done.forEach { feedbackCard(it) }
+                    }
+                }
+            }
+        }
+
+        post("/feedback/{id}/done") { call.changeFeedback { feedback.setDone(it, done = true) } }
+        post("/feedback/{id}/reopen") { call.changeFeedback { feedback.setDone(it, done = false) } }
+        post("/feedback/{id}/delete") {
+            call.changeFeedback { id ->
+                feedback.delete(id).also { if (it) log.info("{} deleted feedback {}", call.adminLogin, id) }
             }
         }
 
@@ -229,6 +262,54 @@ private val ApplicationCall.adminLogin: String get() = request.headers[TAILSCALE
 
 private fun RoutingCall.userId(): Int = parameters["id"]?.toIntOrNull() ?: -1
 
+/** Runs [change] on the feedback in the path, then goes back to the list; 404 if there is no such feedback. */
+private suspend fun RoutingCall.changeFeedback(change: suspend (id: Int) -> Boolean) {
+    val id = parameters["id"]?.toIntOrNull()
+    if (id == null || !change(id)) {
+        respondHtml(HttpStatusCode.NotFound) {
+            page("Not found") {
+                h1 { +"No such feedback" }
+                a("/feedback") { +"Back to feedback" }
+            }
+        }
+        return
+    }
+    respondRedirect("/feedback")
+}
+
+private fun FlowContent.feedbackCard(entry: FeedbackEntry) {
+    div(if (entry.done) "feedback done" else "feedback") {
+        p("meta") {
+            strong { +entry.username }
+            +" · ${formatTime(entry.createdAt)} · ${entry.source()}"
+        }
+        // kotlinx.html escapes it; the CSS keeps the writer's line breaks.
+        p("text") { +entry.text }
+        div("actions") {
+            if (entry.done) {
+                postButton("/feedback/${entry.id}/reopen", "Mark as new")
+            } else {
+                postButton("/feedback/${entry.id}/done", "Mark as done")
+            }
+            postButton("/feedback/${entry.id}/delete", "Delete", danger = true)
+        }
+    }
+}
+
+/** Which app it came from: the web app is part of the server, so its version is the server's. */
+private fun FeedbackEntry.source(): String = when (platform) {
+    DevicePlatform.ANDROID -> "Android app ${appVersion ?: ""}".trim()
+    DevicePlatform.IOS -> "iOS app ${appVersion ?: ""}".trim()
+    DevicePlatform.WEB -> "web app $serverVersion"
+    null -> "server $serverVersion"
+}
+
+private fun FlowContent.postButton(action: String, label: String, danger: Boolean = false) {
+    form(action, method = FormMethod.post) {
+        button(type = ButtonType.submit, classes = if (danger) "danger secondary" else "secondary") { +label }
+    }
+}
+
 private suspend fun RoutingCall.notFound() {
     respondHtml(HttpStatusCode.NotFound) {
         page("Not found") {
@@ -304,6 +385,15 @@ private fun kotlinx.html.HTML.page(title: String, content: BODY.() -> Unit) {
                 .notice { background: var(--notice); padding: 8px 12px; border-radius: 6px; }
                 .password { font-size: 24px; background: var(--shallow); padding: 4px 8px; border-radius: 4px; }
                 .whoami { color: var(--muted); font-size: 14px; margin-top: 24px; }
+                .feedback { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+                .feedback.done { opacity: 0.6; }
+                .feedback .meta { color: var(--muted); font-size: 14px; margin: 0; }
+                .feedback .meta strong { color: var(--text); }
+                .feedback .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 12px; }
+                .feedback .actions { display: flex; gap: 8px; }
+                .feedback form { margin: 0; }
+                button.secondary { background: transparent; color: var(--water); padding: 4px 12px; }
+                button.danger.secondary { background: transparent; color: var(--danger); border-color: var(--danger); }
                 """.trimIndent()
             }
         }
@@ -317,9 +407,10 @@ fun Application.startAdminPanel(
     admin: AdminService,
     users: UserService,
     notifications: NotificationService,
+    feedback: FeedbackService,
 ) {
     val panel = embeddedServer(Netty, port = config.port, host = config.host) {
-        adminModule(config, admin, users, notifications)
+        adminModule(config, admin, users, notifications, feedback)
     }
     monitor.subscribe(ApplicationStarted) { panel.start() }
     monitor.subscribe(ApplicationStopping) { panel.stop() }

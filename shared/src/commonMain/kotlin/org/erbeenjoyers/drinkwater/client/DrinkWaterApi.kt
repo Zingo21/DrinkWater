@@ -45,6 +45,8 @@ import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DEVICE_PARAMETER
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.DeviceRegistration
+import org.erbeenjoyers.drinkwater.api.FeedbackRequest
+import org.erbeenjoyers.drinkwater.api.MAX_FEEDBACK_PER_DAY
 import org.erbeenjoyers.drinkwater.api.InviteAcceptRequest
 import org.erbeenjoyers.drinkwater.api.InviteDto
 import org.erbeenjoyers.drinkwater.api.ReminderSettings
@@ -287,6 +289,14 @@ class DrinkWaterApi(
     /** Declines an incoming request or cancels an outgoing one. */
     suspend fun deleteFriendRequest(requestId: Int) {
         client.delete("/friends/requests/$requestId") { authorize() }.result<Unit>()
+    }
+
+    /** Sends an idea or a problem to whoever runs the server. Fails with 429 after [MAX_FEEDBACK_PER_DAY] in a day. */
+    suspend fun sendFeedback(text: String, platform: DevicePlatform? = null, appVersion: String? = null) {
+        client.post("/me/feedback") {
+            authorize()
+            jsonBody(FeedbackRequest(text, platform, appVersion))
+        }.result<Unit>()
     }
 
     /** The key browsers subscribe to web push with, or null if the server has web push turned off. */
