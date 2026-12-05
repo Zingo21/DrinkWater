@@ -148,6 +148,12 @@
     <string name="all_badges">Every badge earned. Keep it going!</string>
     <string name="new_badge_message">Daily goal reached, %1$d days in a row: a new badge!</string>
     <string name="export_history">Export history</string>
+    <string name="send_feedback">Suggest an idea</string>
+    <string name="feedback_text">Got an idea, or something that doesn't work? Write it here and it goes to whoever runs this server.</string>
+    <string name="feedback_label">Your idea or problem</string>
+    <string name="feedback_sent">Thanks! Your message has been sent.</string>
+    <string name="send">Send</string>
+    <string name="sending">Sending…</string>
     <string name="nothing_to_export">Nothing to export yet. Drinks you log end up in the file.</string>
     <string name="csv_date">Date</string>
     <string name="csv_time">Time</string>

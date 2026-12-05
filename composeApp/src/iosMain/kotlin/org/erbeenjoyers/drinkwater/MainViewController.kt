@@ -1,5 +1,6 @@
 package org.erbeenjoyers.drinkwater
 
+import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import androidx.compose.ui.window.ComposeUIViewController
 import com.russhwolf.settings.ExperimentalSettingsImplementation
 import com.russhwolf.settings.KeychainSettings
@@ -30,4 +31,4 @@ private val settings by lazy { KeychainSettings(service = "org.erbeenjoyers.drin
 
 // Called from Swift, iosApp's ContentView, which Kotlin doesn't see.
 @Suppress("unused")
-fun MainViewController() = ComposeUIViewController { App(settings, server) }
+fun MainViewController() = ComposeUIViewController { App(settings, server, platform = DevicePlatform.IOS) }

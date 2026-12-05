@@ -31,6 +31,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import org.erbeenjoyers.drinkwater.api.AuthResponse
 import org.erbeenjoyers.drinkwater.api.DayTotalDto
+import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogEntryDto
 import org.erbeenjoyers.drinkwater.api.FriendRequestDto
@@ -102,7 +103,7 @@ data class FriendsState(
 /** The user's own invite, see [AppViewModel.loadInvite]. [code] is null until it has loaded. */
 data class InviteState(val code: String? = null, val busy: Boolean = false, val error: String? = null)
 
-enum class AccountDialog { ChangePassword, LogOutOthers, DeleteAccount }
+enum class AccountDialog { ChangePassword, LogOutOthers, DeleteAccount, Feedback }
 
 data class AccountState(
     /** The account dialog that is open, if any. */
@@ -129,6 +130,10 @@ class AppViewModel(
     private val push: PushRegistration? = null,
     /** Null on platforms that can't remind the user to drink. */
     private val reminders: ReminderScheduler? = null,
+    /** Which app this is, sent with feedback; null where unknown. */
+    private val platform: DevicePlatform? = null,
+    /** The native app's version, sent with feedback; null in the web app, which is the server's. */
+    private val appVersion: String? = null,
 ) : ViewModel() {
     /** The logged-in user, or null while logged out. */
     var user by mutableStateOf<UserDto?>(null)
@@ -288,6 +293,12 @@ class AppViewModel(
     private fun afterOtherSessionsEnded() {
         lastTokenRefresh = Clock.System.now()
         registerForPush()
+    }
+
+    /** Sends an idea or a problem to whoever runs the server; the dialog keeps the text if it fails. */
+    fun sendFeedback(text: String) = changeAccount {
+        api.sendFeedback(text, platform, appVersion)
+        say(getString(Res.string.feedback_sent))
     }
 
     fun deleteAccount(password: String) = changeAccount {

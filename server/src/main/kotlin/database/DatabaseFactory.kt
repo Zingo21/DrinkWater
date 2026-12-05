@@ -27,7 +27,7 @@ object DatabaseFactory {
         database.transactionManager.defaultIsolationLevel = Connection.TRANSACTION_SERIALIZABLE
 
         transaction(database) {
-            val tables = arrayOf(Users, Drinks, DrinkLogs, Friendships, DeviceTokens)
+            val tables = arrayOf(Users, Drinks, DrinkLogs, Friendships, DeviceTokens, Feedback)
             SchemaUtils.create(*tables)
             addMissingColumns(*tables)
             val existing = Drinks.selectAll().map { it[Drinks.name].lowercase() }.toSet()

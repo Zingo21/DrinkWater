@@ -24,10 +24,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.Json
+import org.erbeenjoyers.drinkwater.api.DevicePlatform
+import org.erbeenjoyers.drinkwater.api.FeedbackRequest
 import org.jetbrains.exposed.v1.jdbc.*
 import push.NoPush
 import services.AdminService
 import services.DeviceService
+import services.FeedbackService
 import services.NotificationService
 import services.UserService
 
@@ -37,6 +40,7 @@ class AdminPanelTest {
     private val users = UserService(db)
     private val scope = CoroutineScope(Dispatchers.Default)
     private val notifications = NotificationService(Json, DeviceService(db), NoPush, scope)
+    private val feedback = FeedbackService(db, serverVersion = "1.2.0")
 
     @AfterTest
     fun cleanUp() {
@@ -46,7 +50,7 @@ class AdminPanelTest {
 
     private fun panelTest(block: suspend ApplicationTestBuilder.(HttpClient) -> Unit) = testApplication {
         application {
-            adminModule(AdminConfig(8090, setOf(ADMIN)), AdminService(db), users, notifications)
+            adminModule(AdminConfig(8090, setOf(ADMIN)), AdminService(db), users, notifications, feedback)
         }
         block(createClient { followRedirects = false })
     }
@@ -140,6 +144,41 @@ class AdminPanelTest {
 
         assertEquals(HttpStatusCode.NotFound, client.asAdmin("/users/${anna.id}/delete").status)
         assertFalse("anna</strong>" in client.asAdmin("/").bodyAsText())
+    }
+
+    @Test
+    fun `shows feedback, which can be marked done and deleted`() = panelTest { client ->
+        val anna = users.register("anna", "password123")
+        val bertil = users.register("bertil", "password123")
+        feedback.submit(anna.id, FeedbackRequest("  A dark <b>mode</b>\nfor the widget  ", DevicePlatform.ANDROID, "1.1.2"), now = 1_000)
+        feedback.submit(bertil.id, FeedbackRequest("Bigger glasses", DevicePlatform.WEB), now = 2_000)
+        assertTrue("· 2 new" in client.asAdmin("/").bodyAsText())
+
+        val page = client.asAdmin("/feedback").bodyAsText()
+        // Escaped, trimmed, and newest first.
+        assertTrue("A dark &lt;b&gt;mode&lt;/b&gt;\nfor the widget</p>" in page)
+        assertTrue(page.indexOf("Bigger glasses") < page.indexOf("A dark"))
+        assertTrue("Android app 1.1.2" in page && "web app 1.2.0" in page)
+
+        val (annas, bertils) = feedback.all().sortedBy { it.createdAt }
+        assertEquals(HttpStatusCode.Forbidden, client.asAdmin("/feedback/${annas.id}/done", post = true, fromPanel = false).status)
+        val done = client.asAdmin("/feedback/${annas.id}/done", post = true)
+        assertEquals(HttpStatusCode.Found, done.status)
+        assertEquals("/feedback", done.headers[HttpHeaders.Location])
+        assertTrue("· 1 new" in client.asAdmin("/").bodyAsText())
+        assertTrue(Regex("""<h2>Done</h2>\s*<div class="feedback done">""").containsMatchIn(client.asAdmin("/feedback").bodyAsText()))
+
+        client.asAdmin("/feedback/${annas.id}/reopen", post = true)
+        assertEquals(2, feedback.newCount())
+
+        client.asAdmin("/feedback/${bertils.id}/delete", post = true)
+        assertEquals(listOf(annas.id), feedback.all().map { it.id })
+        assertEquals(HttpStatusCode.NotFound, client.asAdmin("/feedback/${bertils.id}/done", post = true).status)
+
+        // An account's feedback goes with it.
+        users.deleteUser(anna.id)
+        assertEquals(emptyList(), feedback.all())
+        assertTrue("nothing new" in client.asAdmin("/").bodyAsText())
     }
 
     private companion object {

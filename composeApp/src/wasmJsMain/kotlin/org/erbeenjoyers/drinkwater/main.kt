@@ -2,6 +2,7 @@
 
 package org.erbeenjoyers.drinkwater
 
+import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ fun main() {
             server,
             push = push,
             notificationPrompt = push,
+            platform = DevicePlatform.WEB,
             invite = invite,
             onInviteTaken = { invite = null },
             shareLink = if (canShareLinks()) ::shareLink else null,
