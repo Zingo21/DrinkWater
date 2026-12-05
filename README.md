@@ -142,7 +142,9 @@ yes turns them on.
 
 The admin panel lists everyone with when they joined, their last drink, drinks in the last week and friends, and
 can reset a password or delete an account. Under Feedback it shows the ideas and problems people sent with Suggest an
-idea in the app's account menu, with who sent them from which app and version; mark each one done once dealt with. Only you can reach it: it is a separate port that is published on the
+idea in the app's account menu, with who sent them from which app and version; mark each one done once dealt with.
+Create issue opens GitHub's page for a new issue in the repository the image was built from (or `FEEDBACK_GITHUB_REPO`),
+filled in with the message and the app it came from but not who sent it, since issues are public; check it and submit. Only you can reach it: it is a separate port that is published on the
 VM's own 127.0.0.1, and [Tailscale](https://tailscale.com) makes that port reachable from your own devices and
 nobody else's. The app itself stays on the Cloudflare Tunnel or Funnel as before.
 
@@ -414,6 +416,8 @@ Run the server with `./gradlew :server:run` (port 8080). Configuration via envir
   such a proxy, otherwise all users share one rate limit; never set it without one, or clients can choose their own address.
 * `ADMIN_TAILSCALE_USERS` – comma-separated Tailscale logins allowed into the [admin panel](#admin-panel). The panel only runs when this is set.
 * `ADMIN_PORT` and `ADMIN_HOST` – where the admin panel listens, default `127.0.0.1:8090`.
+* `FEEDBACK_GITHUB_REPO` – the GitHub repository (`owner/name`) the admin panel's Create issue button opens new issues
+  in. Images built by this repository's CI already carry the repository they came from; this replaces it.
 * `DRINKWATER_VERSION` – the version `/version` reports and the apps show. The image sets it: `1.2.3` for a release,
   `main (6ce0990)` for a build of `main`. Default `dev`.
 * `ANDROID_APP_CERT_SHA256` – SHA-256 fingerprints (`AB:CD:…`, comma-separated) of the keys the Android app is signed

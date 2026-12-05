@@ -53,6 +53,7 @@ import services.FeedbackEntry
 import services.FeedbackService
 import services.NotificationService
 import services.UserService
+import java.net.URLEncoder
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -143,10 +144,15 @@ fun Application.adminModule(
                     p { a("/") { +"← Users" } }
                     h1 { +"Feedback" }
                     if (open.isEmpty()) p { +"Nothing new. Ideas and problems sent from the app show up here." }
-                    open.forEach { feedbackCard(it) }
+                    if (open.isNotEmpty() && config.issueRepository != null) {
+                        p("hint") {
+                            +"Create issue opens a new issue in ${config.issueRepository}, filled in for you to check: it is public, so the sender's name is left out."
+                        }
+                    }
+                    open.forEach { feedbackCard(it, config.issueRepository) }
                     if (done.isNotEmpty()) {
                         h2 { +"Done" }
-                        done.forEach { feedbackCard(it) }
+                        done.forEach { feedbackCard(it, config.issueRepository) }
                     }
                 }
             }
@@ -277,7 +283,7 @@ private suspend fun RoutingCall.changeFeedback(change: suspend (id: Int) -> Bool
     respondRedirect("/feedback")
 }
 
-private fun FlowContent.feedbackCard(entry: FeedbackEntry) {
+private fun FlowContent.feedbackCard(entry: FeedbackEntry, issueRepository: String?) {
     div(if (entry.done) "feedback done" else "feedback") {
         p("meta") {
             strong { +entry.username }
@@ -286,6 +292,12 @@ private fun FlowContent.feedbackCard(entry: FeedbackEntry) {
         // kotlinx.html escapes it; the CSS keeps the writer's line breaks.
         p("text") { +entry.text }
         div("actions") {
+            if (issueRepository != null) {
+                a(githubIssueUrl(issueRepository, entry), target = "_blank", classes = "button") {
+                    attributes["rel"] = "noopener noreferrer"
+                    +"Create issue"
+                }
+            }
             if (entry.done) {
                 postButton("/feedback/${entry.id}/reopen", "Mark as new")
             } else {
@@ -296,8 +308,31 @@ private fun FlowContent.feedbackCard(entry: FeedbackEntry) {
     }
 }
 
+/**
+ * GitHub's page for a new issue in [repository], filled in with [entry]: its first line as the title and all of it as
+ * the body, with the app it came from. Without the sender's name, since the issue is public.
+ */
+internal fun githubIssueUrl(repository: String, entry: FeedbackEntry): String {
+    val firstLine = entry.text.lineSequence().first().trim()
+    val title = if (firstLine.length <= ISSUE_TITLE_LENGTH) firstLine else shortened(firstLine)
+    val body = "${entry.text}\n\n---\nSent from the ${entry.source()} with Suggest an idea."
+    return "https://github.com/$repository/issues/new?title=${title.urlEncoded()}&body=${body.urlEncoded()}"
+}
+
+private const val ISSUE_TITLE_LENGTH = 80
+
+/** [line] cut to fit [ISSUE_TITLE_LENGTH] with an ellipsis, between words unless one word takes most of it. */
+private fun shortened(line: String): String {
+    val cut = line.take(ISSUE_TITLE_LENGTH)
+    val atWord = cut.substringBeforeLast(' ', missingDelimiterValue = "").trimEnd()
+    return (if (atWord.length >= ISSUE_TITLE_LENGTH / 2) atWord else cut.dropLast(1)) + "…"
+}
+
+// Spaces as %20 rather than URLEncoder's +, which only form decoding reads as a space.
+private fun String.urlEncoded(): String = URLEncoder.encode(this, Charsets.UTF_8).replace("+", "%20")
+
 /** Which app it came from: the web app is part of the server, so its version is the server's. */
-private fun FeedbackEntry.source(): String = when (platform) {
+internal fun FeedbackEntry.source(): String = when (platform) {
     DevicePlatform.ANDROID -> "Android app ${appVersion ?: ""}".trim()
     DevicePlatform.IOS -> "iOS app ${appVersion ?: ""}".trim()
     DevicePlatform.WEB -> "web app $serverVersion"
@@ -390,9 +425,12 @@ private fun kotlinx.html.HTML.page(title: String, content: BODY.() -> Unit) {
                 .feedback .meta { color: var(--muted); font-size: 14px; margin: 0; }
                 .feedback .meta strong { color: var(--text); }
                 .feedback .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 12px; }
-                .feedback .actions { display: flex; gap: 8px; }
+                .feedback .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+                .feedback .actions a, .feedback .actions button { white-space: nowrap; }
                 .feedback form { margin: 0; }
                 button.secondary { background: transparent; color: var(--water); padding: 4px 12px; }
+                a.button { padding: 4px 12px; border-radius: 6px; border: 1px solid var(--water); text-decoration: none; }
+                .hint { color: var(--muted); font-size: 14px; }
                 button.danger.secondary { background: transparent; color: var(--danger); border-color: var(--danger); }
                 """.trimIndent()
             }

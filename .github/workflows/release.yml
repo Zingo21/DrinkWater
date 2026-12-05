@@ -133,6 +133,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             DRINKWATER_VERSION=${{ steps.version.outputs.version }}
+            DRINKWATER_REPOSITORY=${{ github.repository }}
             ANDROID_APP_CERT_SHA256=${{ steps.build.outputs.cert-sha256 }}
 
       # A release published on GitHub already exists and gets the APK; a tag pushed with git gets a new release.

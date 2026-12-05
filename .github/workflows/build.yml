@@ -85,6 +85,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             DRINKWATER_VERSION=${{ steps.version.outputs.version }}
+            DRINKWATER_REPOSITORY=${{ github.repository }}
 
       - name: Upload test reports
         if: failure()

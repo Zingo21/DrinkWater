@@ -25,6 +25,9 @@ services:
       # The admin panel, see "Admin panel" in README.md. It only runs when .env names who may use it.
       ADMIN_TAILSCALE_USERS: ${ADMIN_TAILSCALE_USERS:-}
       ADMIN_HOST: 0.0.0.0
+      # Where its Create issue button opens a new issue from feedback: the repository the image was built from, unless
+      # .env names another (owner/name).
+      FEEDBACK_GITHUB_REPO: ${FEEDBACK_GITHUB_REPO:-}
       # Push to the web app, see "Push notifications" in README.md. Off unless .env sets it.
       WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
       # Invite links open the Android app, see "Invite links that open the app" in README.md. Release images carry the
