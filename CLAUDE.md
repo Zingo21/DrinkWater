@@ -43,7 +43,7 @@ sets it to `/run/firebase/service-account.json`, where compose.yaml mounts the `
 an older image never sees a path it can't cope with; the log says which push is on), `WEB_PUSH_SUBJECT` and `WEB_PUSH_KEYS_FILE` (web push,
 off without the subject), `TRUSTED_CLIENT_IP_HEADER` (rate limiting behind a proxy),
 `WEB_APP_DIR` (defaults to the web build in this checkout,
-if any), `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT` and `ADMIN_HOST` (admin panel, off unless the first is set) and
+if any), `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT`, `ADMIN_HOST` and `FEEDBACK_GITHUB_REPO` (admin panel, off unless the first is set) and
 `DRINKWATER_VERSION` (what `GET /version` reports and the apps show via `versionText`; the image gets it as a build
 argument from CI, the release version or `main (<short sha>)`, default `dev`), and `ANDROID_APP_CERT_SHA256` /
 `ANDROID_APP_PACKAGE` (`/.well-known/assetlinks.json`, which lets the Android app open invite links; 404 without a
@@ -132,7 +132,9 @@ zone to devices that registered with `weeklySummary` (all platforms with push se
   `services/AdminService.kt`; changes reuse `UserService`. Its Feedback page lists what users sent with the account
   menu's Suggest an idea (`POST /me/feedback`, `FeedbackService`, table `Feedback`, deleted with the account; at most
   `MAX_FEEDBACK_PER_DAY` a day, counted in the database), with the app's `platform` and `appVersion`, which `App` gets
-  from each entry point. In Docker it listens on 0.0.0.0 and `compose.yaml`
+  from each entry point. Its Create issue link (`githubIssueUrl`) opens a filled-in GitHub issue, without the sender's
+  name, in `AdminConfig.issueRepository`: `FEEDBACK_GITHUB_REPO`, else `BUILT_IN_FEEDBACK_GITHUB_REPO`, which CI builds
+  into the image from `github.repository` (the same trick as the Android fingerprint). In Docker it listens on 0.0.0.0 and `compose.yaml`
   publishes it on the VM's 127.0.0.1 only; the Cloudflare tunnel must never point at it (README, "Admin panel").
 - **Commands:** `main(args)` runs a maintenance command from `Commands.kt` instead of the server when given
   arguments. They work on the database directly and can run while the server is up.

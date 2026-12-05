@@ -51,14 +51,19 @@ data class AppConfig(
             if (logins.isEmpty()) return null
             val port = System.getenv("ADMIN_PORT")?.toInt() ?: AdminConfig.DEFAULT_PORT
             require(port != SERVER_PORT) { "ADMIN_PORT must differ from the app's port $SERVER_PORT" }
-            return AdminConfig(port, logins, host = System.getenv("ADMIN_HOST") ?: AdminConfig.DEFAULT_HOST)
+            return AdminConfig(
+                port,
+                logins,
+                host = System.getenv("ADMIN_HOST") ?: AdminConfig.DEFAULT_HOST,
+                issueRepository = AdminConfig.issueRepositoryFromEnvironment(),
+            )
         }
 
         fun databaseUrlFromEnvironment(): String = System.getenv("DATABASE_URL") ?: "jdbc:sqlite:drinkwater.db"
 
         /**
          * Reads `DATABASE_URL`, `JWT_SECRET`, `FCM_SERVICE_ACCOUNT_FILE`, `WEB_APP_DIR`, `TRUSTED_CLIENT_IP_HEADER`,
-         * `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT`, `ADMIN_HOST`, `WEB_PUSH_SUBJECT`, `WEB_PUSH_KEYS_FILE`,
+         * `ADMIN_TAILSCALE_USERS`, `ADMIN_PORT`, `ADMIN_HOST`, `FEEDBACK_GITHUB_REPO`, `WEB_PUSH_SUBJECT`, `WEB_PUSH_KEYS_FILE`,
          * `DRINKWATER_VERSION`, `ANDROID_APP_CERT_SHA256` and `ANDROID_APP_PACKAGE` from the environment. Outside development mode `JWT_SECRET` is required, so a real
          * deployment never signs tokens with the dev secret.
          */
@@ -91,11 +96,36 @@ data class AppConfig(
  * The admin panel listens on [host]:[port], for `tailscale serve` to make reachable inside the tailnet. [host] is
  * 127.0.0.1 so nothing else reaches it; in Docker it is 0.0.0.0 and compose.yaml publishes the port on the host's
  * 127.0.0.1 instead. [allowedLogins] are the Tailscale login names (as in `Tailscale-User-Login`) that may use it.
+ * [issueRepository] (`owner/name` on GitHub) gives each feedback message a button that opens a new issue there, filled
+ * in for the admin to check and submit; null leaves it out.
  */
-data class AdminConfig(val port: Int, val allowedLogins: Set<String>, val host: String = DEFAULT_HOST) {
+data class AdminConfig(
+    val port: Int,
+    val allowedLogins: Set<String>,
+    val host: String = DEFAULT_HOST,
+    val issueRepository: String? = null,
+) {
     companion object {
         const val DEFAULT_PORT = 8090
         const val DEFAULT_HOST = "127.0.0.1"
+
+        /**
+         * Set by the image (Dockerfile, build.yml, release.yml) to the repository CI built it from, so the button works
+         * with no setting on the host. A name of its own, because compose.yaml sets FEEDBACK_GITHUB_REPO even when .env
+         * doesn't, to an empty value that would hide one baked into the image.
+         */
+        const val BUILT_IN_ISSUE_REPOSITORY_ENV = "BUILT_IN_FEEDBACK_GITHUB_REPO"
+
+        private val repositoryName = Regex("[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
+
+        /** `FEEDBACK_GITHUB_REPO`, else [BUILT_IN_ISSUE_REPOSITORY_ENV]; null when neither is set. */
+        fun issueRepositoryFromEnvironment(env: (String) -> String? = System::getenv): String? {
+            val repository = env("FEEDBACK_GITHUB_REPO").orEmpty().ifBlank { env(BUILT_IN_ISSUE_REPOSITORY_ENV).orEmpty() }.trim()
+            if (repository.isEmpty()) return null
+            // It goes into a link: anything but a plain owner/name would point somewhere else on GitHub.
+            require(repositoryName.matches(repository)) { "FEEDBACK_GITHUB_REPO must be owner/name, not $repository" }
+            return repository
+        }
     }
 }
 

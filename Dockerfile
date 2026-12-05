@@ -27,6 +27,11 @@ ENV DRINKWATER_VERSION=$DRINKWATER_VERSION
 ARG ANDROID_APP_CERT_SHA256=
 ENV BUILT_IN_ANDROID_APP_CERT_SHA256=$ANDROID_APP_CERT_SHA256
 
+# The GitHub repository (owner/name) the image was built from, where the admin panel's Create issue button opens a new
+# issue from a feedback message (config/AppConfig.kt). CI passes it; FEEDBACK_GITHUB_REPO in .env wins over it.
+ARG DRINKWATER_REPOSITORY=
+ENV BUILT_IN_FEEDBACK_GITHUB_REPO=$DRINKWATER_REPOSITORY
+
 VOLUME /data
 EXPOSE 8080
 # Shows as healthy or unhealthy in `docker ps`, and `docker compose up --wait` in update.sh waits for it. Docker itself doesn't
