@@ -11,7 +11,11 @@ kotlin {
     // AGP's own plugin for the Android side of a multiplatform library; com.android.library stops working with it.
     android {
         namespace = "org.erbeenjoyers.drinkwater.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
