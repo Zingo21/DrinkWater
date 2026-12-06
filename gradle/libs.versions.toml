@@ -1,6 +1,8 @@
 [versions]
 agp = "9.5.3"
 android-compileSdk = "37"
+# Compose 1.13 compiles against 37.1; the AAR metadata check fails app builds below it.
+android-compileSdkMinor = "1"
 android-minSdk = "24"
 android-targetSdk = "35"
 androidx-activityCompose = "1.10.1"
