@@ -47,7 +47,7 @@ val appVersionCode: Int? = appVersion?.let { version ->
     parts[0].toInt() * 10_000 + parts[1].toInt() * 100 + parts[2].toInt()
 }
 
-// The release signing key, see "Signing release builds" in README.md. Without it release builds come out unsigned.
+// The release signing key, see "The signing key" in docs/android.md. Without it release builds come out unsigned.
 val releaseKeystore: String? = localSetting("drinkwater.signing.storeFile")
 
 android {
@@ -113,7 +113,7 @@ val checkReleaseServerUrl = tasks.register("checkReleaseServerUrl") {
             throw GradleException(
                 "Set drinkwater.releaseServerUrl to the server's https:// address, e.g. " +
                     "drinkwater.releaseServerUrl=https://drinkwater.example.com in local.properties " +
-                    "(currently \"$url\"). See \"Server address\" in README.md.",
+                    "(currently \"$url\"). See \"Server address\" in docs/android.md.",
             )
         }
     }
@@ -129,7 +129,7 @@ val checkReleaseVersion = tasks.register("checkReleaseVersion") {
         if (signed && version == null) {
             throw GradleException(
                 "A signed release needs a version: set drinkwater.version=1.2.3, or build in a checkout with a " +
-                    "v1.2.3 tag. Releases are normally built by GitHub, see \"Releases\" in README.md.",
+                    "v1.2.3 tag. Releases are normally built by GitHub, see \"Releases\" in docs/android.md.",
             )
         }
     }

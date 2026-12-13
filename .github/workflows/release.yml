@@ -2,7 +2,7 @@ name: Release
 
 # Publishing a release on GitHub with a tag like v1.2.0 (or pushing such a tag) builds everything for it: a signed
 # APK attached to the release and the server image ghcr.io/<owner>/drinkwater:1.2.0, also tagged latest, which the
-# Docker host installs (setup.sh, update.sh). See "Releases" in README.md, also for the secrets this needs.
+# Docker host installs (setup.sh, update.sh). See "Releases" in docs/android.md, also for the secrets this needs.
 on:
   push:
     tags: ['v*']
@@ -47,7 +47,7 @@ jobs:
           [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
           [ -n "$SERVER_URL" ] || missing="$missing RELEASE_SERVER_URL(variable)"
           if [ -n "$missing" ]; then
-            echo "::error::Missing repository secrets or variables:$missing. See \"Releases\" in README.md."
+            echo "::error::Missing repository secrets or variables:$missing. See \"Releases\" in docs/android.md."
             exit 1
           fi
 
@@ -62,8 +62,8 @@ jobs:
         run: ./gradlew :server:test :composeApp:testAndroidHostTest
 
       # Push to the Android app needs the Firebase project's google-services.json in the APK. It stays out of the
-      # repository, so it comes from a secret; without one the APK works as before, just without push (README, "Push
-      # notifications").
+      # repository, so it comes from a secret; without one the APK works as before, just without push
+      # (docs/push-notifications.md, "Android app").
       - name: Add the Firebase config
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -72,7 +72,7 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON" > androidApp/google-services.json
             echo "Building the APK with Firebase, for push notifications."
           else
-            echo "::warning::No GOOGLE_SERVICES_JSON secret, so the APK gets no push notifications. See \"Push notifications\" in README.md."
+            echo "::warning::No GOOGLE_SERVICES_JSON secret, so the APK gets no push notifications. See docs/push-notifications.md."
           fi
 
       - name: Build signed APK, server and web app

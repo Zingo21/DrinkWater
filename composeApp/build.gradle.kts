@@ -42,7 +42,7 @@ kotlin {
         }
     }
 
-    // The web app, for iPhones without an Apple developer account: see README.
+    // The web app, for iPhones without an Apple developer account: see docs/development.md.
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         outputModuleName.set("composeApp")

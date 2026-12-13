@@ -44,7 +44,7 @@ jobs:
 
       # The server image: built on every run so a broken Dockerfile shows up in pull requests, and published from
       # main as ghcr.io/<owner>/drinkwater:main and :sha-<commit>, to try out what is on main. Releases publish
-      # :latest, which the Docker host follows (release.yml, README "Releases").
+      # :latest, which the Docker host follows (release.yml, "Releases" in docs/android.md).
       - name: Build server for the image
         run: ./gradlew :server:installDist
 

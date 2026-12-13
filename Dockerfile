@@ -35,7 +35,7 @@ ENV BUILT_IN_FEEDBACK_GITHUB_REPO=$DRINKWATER_REPOSITORY
 VOLUME /data
 EXPOSE 8080
 # Shows as healthy or unhealthy in `docker ps`, and `docker compose up --wait` in update.sh waits for it. Docker itself doesn't
-# restart an unhealthy container; an uptime monitor on /health is what tells you (README, "Hosting the server").
+# restart an unhealthy container; an uptime monitor on /health is what tells you (docs/hosting.md, "Notes").
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \
     CMD curl -fsS -o /dev/null http://localhost:8080/health || exit 1
 # Through sh, because files copied from Windows can lose their executable bit.

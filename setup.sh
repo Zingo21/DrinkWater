@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs and starts the DrinkWater server on an Ubuntu or Debian machine, see "Hosting the server" in README.md:
+# Installs and starts the DrinkWater server on an Ubuntu or Debian machine, see "Setting up your own server" in README.md:
 #
 #   curl -fsSL https://raw.githubusercontent.com/Zingo21/DrinkWater/main/setup.sh | bash
 #
@@ -57,7 +57,7 @@ cd "$DIR"
 say "Fetching compose.yaml"
 curl -fsSL "https://raw.githubusercontent.com/$REPO/$BRANCH/compose.yaml" -o compose.yaml.new
 mv compose.yaml.new compose.yaml
-# Where the Firebase key goes, for push to the Android app (README, "Push notifications"); only for this user to read.
+# Where the Firebase key goes, for push to the Android app (docs/push-notifications.md); only for this user to read.
 mkdir -p firebase
 chmod 700 firebase
 

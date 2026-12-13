@@ -8,8 +8,10 @@ friends, logging drinks, stats, nudges and notifications. Four Gradle modules: `
 Multiplatform UI for Android, iOS and the web via Kotlin/Wasm; an Android library, not an app) and `androidApp` (the
 Android app around it: `MainActivity` and the Android-only pieces, its own module because AGP 9 doesn't support
 `com.android.application` next to the multiplatform plugin). `iosApp` is the Xcode entry point; iPhone
-users without a paid Apple account use the web app, which the server itself serves. README.md has the full endpoint
-table, environment variables and device setup.
+users without a paid Apple account use the web app, which the server itself serves. README.md is the short guide to setting up a
+server; `docs/` has the rest: `hosting.md` (running the server, admin panel), `push-notifications.md`, `android.md`
+(releases, signing, invite links) and `development.md` (endpoint table, environment variables, device setup). Keep
+README.md short and put details in `docs/`.
 
 ## Commands
 
@@ -28,7 +30,7 @@ table, environment variables and device setup.
 CI (`.github/workflows/build.yml`) runs exactly the server tests, app tests, debug + release APK builds, the web
 build and the server image build (published from `main` as `:main`). Releases are `.github/workflows/release.yml`:
 a `v1.2.3` tag (a release published on GitHub) runs the tests, builds the APK signed with the keystore from repository
-secrets, attaches it to the release and publishes the image as `:1.2.3`, `:1.2` and `:latest` (README, "Releases").
+secrets, attaches it to the release and publishes the image as `:1.2.3`, `:1.2` and `:latest` (`docs/android.md`).
 Dependabot (`.github/dependabot.yml`) opens weekly update pull requests; it can't run Gradle, so
 `dependabot-yarn-lock.yml` regenerates `kotlin-js-store/wasm/yarn.lock` on them (Gradle in a read-only job, the commit
 in a job without Gradle) and starts `build.yml` on that commit with `workflow_dispatch`. When changing dependencies by
@@ -53,7 +55,7 @@ passes the latter on, so the image's needs a name of its own).
 The app picks up `androidApp/google-services.json` only if
 the file exists; `release.yml` writes it from the optional `GOOGLE_SERVICES_JSON` secret.
 
-Deployment (README, "Hosting the server"): CI builds the `Dockerfile` on every run and publishes it to
+Deployment (`docs/hosting.md`): CI builds the `Dockerfile` on every run and publishes it to
 `ghcr.io/<owner>/drinkwater` (amd64 + arm64): `:main` and `:sha-<commit>` from `main`, `:latest` only from releases,
 which is what the Docker host runs. The image only copies
 `server/build/install/server` and the web build, so Gradle builds those first, outside Docker, because configuring
@@ -135,7 +137,7 @@ zone to devices that registered with `weeklySummary` (all platforms with push se
   from each entry point. Its Create issue link (`githubIssueUrl`) opens a filled-in GitHub issue, without the sender's
   name, in `AdminConfig.issueRepository`: `FEEDBACK_GITHUB_REPO`, else `BUILT_IN_FEEDBACK_GITHUB_REPO`, which CI builds
   into the image from `github.repository` (the same trick as the Android fingerprint). In Docker it listens on 0.0.0.0 and `compose.yaml`
-  publishes it on the VM's 127.0.0.1 only; the Cloudflare tunnel must never point at it (README, "Admin panel").
+  publishes it on the VM's 127.0.0.1 only; the Cloudflare tunnel must never point at it (`docs/hosting.md`, "Admin panel").
 - **Commands:** `main(args)` runs a maintenance command from `Commands.kt` instead of the server when given
   arguments. They work on the database directly and can run while the server is up.
 
