@@ -113,7 +113,10 @@ it stores nothing about sent reminders, it checks whether one fell between the p
 zone to devices that registered with `weeklySummary` (all platforms with push send it, with their time zone). Web subscriptions must point at a known push service
   (`WebPushSubscription.parse`), or the server could be made to post anywhere. A friend's drink carries its `logId`, and `POST /friends/{id}/drinks/{logId}/cheers` sends them `Notification.Cheers`
   (the Cheers button in the feed and on the live message; once per drink and friend, within `CHEERS_WINDOW_MS`, and
-  under the nudges switch). Nudge rate limiting, the record of who cheered what, and the cooldown on friend request notifications (so a stranger can't send, cancel and resend to flood someone), are in memory in `FriendService` (`PairCooldown`).
+  under the nudges switch). The Android app registers with `appShowsPush`, so `FcmPushSender.fcmRequest` sends its pushes as
+  FCM data (`PushData` keys, high priority) instead of a notification Firebase shows: `PushService` in
+  `androidApp/.../PushNotifications.kt` shows them, with a Cheers action on a friend's drink that `CheersReceiver`
+  sends through the app's session (`appApi`, shared with the widget). Older APKs still get notification pushes. Nudge rate limiting, the record of who cheered what, and the cooldown on friend request notifications (so a stranger can't send, cancel and resend to flood someone), are in memory in `FriendService` (`PairCooldown`).
 - **Invites:** `Users.inviteCode` (128 random bits, base64url, made on first `GET /me/invite`, replaced by
   `/me/invite/reset`); `FriendService.acceptInvite` makes the two friends with no request, accepting one that is pending
   either way, and notifies the inviter (`Notification.InviteAccepted`). The link is `https://<server>/invite#<code>`

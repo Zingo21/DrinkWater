@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.erbeenjoyers.drinkwater.api.Notification
+import org.erbeenjoyers.drinkwater.api.PushData
 import org.erbeenjoyers.drinkwater.api.describe
 import org.erbeenjoyers.drinkwater.api.kind
 import org.slf4j.LoggerFactory
@@ -95,7 +96,7 @@ class NotificationService(
     private suspend fun pushTo(userId: Int, notification: Notification, closed: (Device) -> Boolean) {
         try {
             devices.devices(userId).filter { it.choices.wants(notification.kind) && closed(it) }.forEach { device ->
-                val message = PushMessage(title = "DrinkWater", body = notification.describe(device.language))
+                val message = PushMessage(title = "DrinkWater", body = notification.describe(device.language), data = notification.pushData())
                 if (push.send(device, message) == PushResult.UNREGISTERED) devices.forget(device.token)
             }
         } catch (e: CancellationException) {
@@ -104,4 +105,14 @@ class NotificationService(
             log.warn("Could not push to user {}", userId, e)
         }
     }
+}
+
+/** What a push of [this] carries besides its text, for an app that shows it itself: the drink to toast, if any. */
+private fun Notification.pushData(): Map<String, String> = when {
+    this is Notification.FriendDrank && logId != null -> mapOf(
+        PushData.FRIEND_ID to friend.id.toString(),
+        PushData.FRIEND_NAME to friend.username,
+        PushData.LOG_ID to logId.toString(),
+    )
+    else -> emptyMap()
 }

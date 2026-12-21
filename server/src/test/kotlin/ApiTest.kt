@@ -45,6 +45,7 @@ import org.erbeenjoyers.drinkwater.api.drinkLabel
 import org.erbeenjoyers.drinkwater.api.drinkName
 import org.erbeenjoyers.drinkwater.api.describe
 import org.erbeenjoyers.drinkwater.api.DrinkDto
+import org.erbeenjoyers.drinkwater.api.PushData
 import org.erbeenjoyers.drinkwater.api.DrinkLogRequest
 import org.erbeenjoyers.drinkwater.api.FriendRequestCreate
 import org.erbeenjoyers.drinkwater.api.FriendRequestCreateResponse
@@ -64,6 +65,7 @@ import org.erbeenjoyers.drinkwater.api.UserDto
 import org.erbeenjoyers.drinkwater.client.ApiError
 import org.erbeenjoyers.drinkwater.client.DrinkWaterApi
 import org.erbeenjoyers.drinkwater.module
+import push.FcmPushSender
 import push.NoPush
 import push.PushMessage
 import push.Device
@@ -503,6 +505,35 @@ class ApiTest {
         // Not again right away, but the cooldown is per direction.
         assertEquals(HttpStatusCode.TooManyRequests, assertFailsWith<ApiError> { anna.nudge(bertilUser.id) }.status)
         bertil.nudge(annaUser.id)
+    }
+
+    @Test
+    fun `a friend's drink is pushed with what the Cheers button needs to an app that shows its pushes itself`() {
+        val push = RecordingPush()
+        apiTest(push) { client ->
+            val anna = DrinkWaterApi("http://localhost", client)
+            val bertil = DrinkWaterApi("http://localhost", client)
+            val annaUser = anna.register("anna", "password123").user
+            bertil.register("bertil", "password123")
+            bertil.acceptFriendRequest(anna.sendFriendRequest("bertil").request.id)
+            bertil.registerDevice("new-phone", DevicePlatform.ANDROID, appShowsPush = true)
+            push.drain()
+
+            val log = anna.logDrink(anna.drinks().first().id)
+            val message = push.drain().single().second
+            assertEquals(
+                mapOf(PushData.FRIEND_ID to "${annaUser.id}", PushData.FRIEND_NAME to "anna", PushData.LOG_ID to "${log.id}"),
+                message.data,
+            )
+            val request = FcmPushSender.fcmRequest(Device("new-phone", DevicePlatform.ANDROID, appShowsPush = true), message)
+            assertEquals("${log.id}", request["message"]!!.jsonObject["data"]!!.jsonObject[PushData.LOG_ID]!!.jsonPrimitive.content)
+            assertEquals(null, request["message"]!!.jsonObject["notification"], "the app shows it, not Firebase")
+
+            // An older app gets it as before, shown by Firebase.
+            val older = FcmPushSender.fcmRequest(Device("old-phone", DevicePlatform.ANDROID), message)
+            assertEquals(message.body, older["message"]!!.jsonObject["notification"]!!.jsonObject["body"]!!.jsonPrimitive.content)
+            assertEquals(null, older["message"]!!.jsonObject["data"])
+        }
     }
 
     @Test

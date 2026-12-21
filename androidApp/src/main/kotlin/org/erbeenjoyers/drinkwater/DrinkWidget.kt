@@ -32,7 +32,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import io.ktor.http.HttpStatusCode
-import java.util.Locale
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
@@ -40,9 +39,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
 import org.erbeenjoyers.drinkwater.api.DEFAULT_AMOUNT_ML
 import org.erbeenjoyers.drinkwater.api.DrinkDto
-import org.erbeenjoyers.drinkwater.api.Language
 import org.erbeenjoyers.drinkwater.client.ApiError
-import org.erbeenjoyers.drinkwater.client.DrinkWaterApi
 import org.erbeenjoyers.drinkwater.reminders.nextReminder
 
 /**
@@ -78,11 +75,7 @@ private class WidgetSession(context: Context) {
     private val reminders = AndroidReminders(context)
     private val pendingDrinks = PendingDrinkStore(settings)
     private val session = SessionStore(settings).load()
-    private val api = DrinkWaterApi(
-        ServerConfig.forBuild(BuildConfig.DEBUG, BuildConfig.DEV_SERVER_URL, BuildConfig.RELEASE_SERVER_URL)
-            .chosenUrl(ServerUrlStore(settings)),
-        language = Language.of(Locale.getDefault().language),
-    ).apply { token = session?.token }
+    private val api = appApi(settings, session?.token)
 
     private val zone get() = TimeZone.currentSystemDefault()
 

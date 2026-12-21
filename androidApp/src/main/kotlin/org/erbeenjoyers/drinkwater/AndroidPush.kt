@@ -8,11 +8,12 @@ import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import kotlin.coroutines.resume
 
 /**
- * Push through Firebase Cloud Messaging. Firebase shows the notifications itself while the app
- * is in the background; while it is open they arrive over the WebSocket instead.
+ * Push through Firebase Cloud Messaging. The server sends the pushes as data, which [PushService] shows, with a Cheers
+ * button on a friend's drink; while the app is open they arrive over the WebSocket instead.
  */
 class AndroidPush(private val context: Context) : PushRegistration {
     override val platform = DevicePlatform.ANDROID
+    override val appShowsPush = true
 
     /** False in builds made without a `google-services.json`, where there is no Firebase project to talk to. */
     val isConfigured: Boolean

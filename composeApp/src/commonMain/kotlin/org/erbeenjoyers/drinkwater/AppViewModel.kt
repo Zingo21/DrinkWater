@@ -830,6 +830,7 @@ class AppViewModel(
                     reminders = reminderSettings.takeIf { push.remindersFromServer },
                     timeZone = timeZone(),
                     choices = notificationChoices,
+                    appShowsPush = push.appShowsPush,
                 )
                 registeredPushToken = token
             } catch (e: PushUnavailable) {

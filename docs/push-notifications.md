@@ -47,6 +47,8 @@ app and a key on the server, so it needs an APK you build and [release](android.
    `compose.yaml` that mounts the folder (it keeps your `.env`), and a server release that looks there. Outside Docker,
    point `FCM_SERVICE_ACCOUNT_FILE` at the key.
 4. Install the new APK. It registers for push when it starts, and from Android 13 asks to allow notifications.
+   The app shows the pushes itself, so a friend's drink comes with a Cheers button that works without opening the
+   app. APKs from before that button get the pushes as before, shown by Firebase, without it.
 
 Without these the app and the server work as before, just without push. A key that is missing or isn't a service
 account key leaves Android push off and says so in the log; the server runs on. The native iOS app does not

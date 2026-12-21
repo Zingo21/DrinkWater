@@ -326,6 +326,7 @@ class DrinkWaterApi(
         reminders: ReminderSettings? = null,
         timeZone: String? = null,
         choices: NotificationChoices = NotificationChoices(),
+        appShowsPush: Boolean = false,
     ) {
         client.put("/me/devices") {
             authorize()
@@ -341,6 +342,7 @@ class DrinkWaterApi(
                     friendDrinks = choices.friendDrinks,
                     friendGoals = choices.friendGoals,
                     nudges = choices.nudges,
+                    appShowsPush = appShowsPush,
                 ),
             )
         }.result<Unit>()
