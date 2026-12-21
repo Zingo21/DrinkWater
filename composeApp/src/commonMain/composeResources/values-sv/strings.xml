@@ -136,6 +136,9 @@
     <string name="request_sent_message">Vänförfrågan skickad till %1$s</string>
     <string name="removed_friend_message">Tog bort %1$s</string>
     <string name="nudged_message">Puffade på %1$s</string>
+    <string name="cheers">Skåla</string>
+    <string name="cheered">Skålat</string>
+    <string name="cheered_message">Du skålade med %1$s</string>
     <string name="session_expired">Din session har gått ut. Logga in igen.</string>
     <string name="server_unreachable">Kunde inte nå servern. Kontrollera anslutningen och försök igen.</string>
     <string name="too_many_attempts">För många försök. Vänta en minut och försök igen.</string>
@@ -162,7 +165,7 @@
     <string name="notifications">Notiser</string>
     <string name="notify_friend_drinks">Vad vänner dricker</string>
     <string name="notify_friend_goals">Vänners mål och märken</string>
-    <string name="notify_nudges">Puffar</string>
+    <string name="notify_nudges">Puffar och skålar</string>
     <string name="notify_requests_always">Vänförfrågningar kommer alltid.</string>
     <string name="push_unavailable">Webbläsaren kunde inte slå på notiser. Kontrollera att den tillåter notiser och ladda om sidan.</string>
     <string name="push_blocked_brave">Brave blockerar notiser. Slå på ”Use Google services for push messaging” i brave://settings/privacy, starta om Brave och ladda om sidan.</string>

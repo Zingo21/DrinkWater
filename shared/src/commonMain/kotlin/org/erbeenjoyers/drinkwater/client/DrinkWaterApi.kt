@@ -260,6 +260,11 @@ class DrinkWaterApi(
         client.post("/friends/$friendId/nudge") { authorize() }.result<Unit>()
     }
 
+    /** Toasts a friend's drink, the log in [Notification.FriendDrank.logId]. Fails with 409 if you already did. */
+    suspend fun cheers(friendId: Int, logId: Int) {
+        client.post("/friends/$friendId/drinks/$logId/cheers") { authorize() }.result<Unit>()
+    }
+
     suspend fun friendRequests(): FriendRequestsResponse = client.get("/friends/requests") { authorize() }.result()
 
     /** Sends a friend request to [username]. If they already sent one to you, it is accepted instead. */
@@ -321,6 +326,7 @@ class DrinkWaterApi(
         reminders: ReminderSettings? = null,
         timeZone: String? = null,
         choices: NotificationChoices = NotificationChoices(),
+        appShowsPush: Boolean = false,
     ) {
         client.put("/me/devices") {
             authorize()
@@ -336,6 +342,7 @@ class DrinkWaterApi(
                     friendDrinks = choices.friendDrinks,
                     friendGoals = choices.friendGoals,
                     nudges = choices.nudges,
+                    appShowsPush = appShowsPush,
                 ),
             )
         }.result<Unit>()

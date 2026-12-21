@@ -136,6 +136,9 @@
     <string name="request_sent_message">Friend request sent to %1$s</string>
     <string name="removed_friend_message">Removed %1$s</string>
     <string name="nudged_message">Nudged %1$s</string>
+    <string name="cheers">Cheers</string>
+    <string name="cheered">Cheered</string>
+    <string name="cheered_message">You raised a glass to %1$s</string>
     <string name="session_expired">Your session has expired. Please log in again.</string>
     <string name="server_unreachable">Could not reach the server. Check your connection and try again.</string>
     <string name="too_many_attempts">Too many attempts. Wait a minute and try again.</string>
@@ -162,7 +165,7 @@
     <string name="notifications">Notifications</string>
     <string name="notify_friend_drinks">What friends drink</string>
     <string name="notify_friend_goals">Friends' goals and badges</string>
-    <string name="notify_nudges">Nudges</string>
+    <string name="notify_nudges">Nudges and cheers</string>
     <string name="notify_requests_always">Friend requests always come.</string>
     <string name="push_unavailable">This browser couldn't turn notifications on. Check that it allows them, then reload the page.</string>
     <string name="push_blocked_brave">Brave blocks notifications. Turn on “Use Google services for push messaging” in brave://settings/privacy, restart Brave and reload the page.</string>

@@ -5,12 +5,14 @@ import com.google.auth.oauth2.ServiceAccountCredentials
 import config.AppConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.Language
 import org.erbeenjoyers.drinkwater.api.NotificationChoices
+import org.erbeenjoyers.drinkwater.api.PushData
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.io.IOException
@@ -25,12 +27,15 @@ import java.time.Duration
  *   screen and while still waiting at the push service.
  * @param ttlSeconds how long the push service keeps trying to reach a device that is offline. News of what a
  *   friend did is stale after a day.
+ * @param data what an app that shows its pushes itself needs besides the text, under the keys of [PushData], such as
+ *   the drink its Cheers button toasts.
  */
 data class PushMessage(
     val title: String,
     val body: String,
     val tag: String? = null,
     val ttlSeconds: Int = 24 * 3600,
+    val data: Map<String, String> = emptyMap(),
 )
 
 /** A device that gets a user's pushes; for [DevicePlatform.WEB] the token is a browser's push subscription. */
@@ -42,6 +47,7 @@ data class Device(
     val language: Language = Language.English,
     val id: String? = null,
     val choices: NotificationChoices = NotificationChoices(),
+    val appShowsPush: Boolean = false,
 )
 
 enum class PushResult {
@@ -131,15 +137,7 @@ class FcmPushSender(serviceAccountFile: File) : PushSender {
     }
 
     override suspend fun send(device: Device, message: PushMessage): PushResult = withContext(Dispatchers.IO) {
-        val body = buildJsonObject {
-            putJsonObject("message") {
-                put("token", device.token)
-                putJsonObject("notification") {
-                    put("title", message.title)
-                    put("body", message.body)
-                }
-            }
-        }.toString()
+        val body = fcmRequest(device, message).toString()
 
         try {
             credentials.refreshIfExpired()
@@ -169,8 +167,34 @@ class FcmPushSender(serviceAccountFile: File) : PushSender {
         }
     }
 
-    private companion object {
-        const val MESSAGING_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
-        val TIMEOUT: Duration = Duration.ofSeconds(10)
+    companion object {
+        /**
+         * The FCM request for [message]. An app that shows its pushes itself gets them as data, with high priority, or
+         * Android may hold them back until the phone wakes up; Firebase shows the others itself, with only the text.
+         */
+        fun fcmRequest(device: Device, message: PushMessage): JsonObject = buildJsonObject {
+            putJsonObject("message") {
+                put("token", device.token)
+                if (device.appShowsPush) {
+                    putJsonObject("data") {
+                        put(PushData.TITLE, message.title)
+                        put(PushData.BODY, message.body)
+                        message.data.forEach { (key, value) -> put(key, value) }
+                    }
+                    putJsonObject("android") {
+                        put("priority", "HIGH")
+                        put("ttl", "${message.ttlSeconds}s")
+                    }
+                } else {
+                    putJsonObject("notification") {
+                        put("title", message.title)
+                        put("body", message.body)
+                    }
+                }
+            }
+        }
+
+        private const val MESSAGING_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+        private val TIMEOUT: Duration = Duration.ofSeconds(10)
     }
 }

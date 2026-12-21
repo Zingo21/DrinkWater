@@ -17,6 +17,12 @@ interface PushRegistration {
      * set time themselves (browsers). The reminder settings then go along with every registration.
      */
     val remindersFromServer: Boolean get() = false
+
+    /**
+     * Whether the app shows its pushes itself, with buttons, so the server sends them as data, see
+     * [org.erbeenjoyers.drinkwater.api.DeviceRegistration.appShowsPush].
+     */
+    val appShowsPush: Boolean get() = false
 }
 
 /**

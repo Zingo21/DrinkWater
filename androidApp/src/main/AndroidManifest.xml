@@ -46,6 +46,19 @@
                 android:resource="@xml/drink_widget_info" />
         </receiver>
 
+        <!-- Shows pushes with a Cheers button on a friend's drink; the server sends this app its pushes as data. -->
+        <service
+            android:name=".PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".CheersReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false">
