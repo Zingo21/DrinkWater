@@ -3,7 +3,7 @@
 A device with the app open gets notifications over the WebSocket; the user's other devices get them as pushes: the
 Android app through Firebase Cloud Messaging (FCM), the web app with Web Push. Each is off until it is set up. With
 the app open on a computer, the phone in the pocket still gets the push. Under the settings icon each device chooses
-what it wants: what friends drink, friends' goals and badges, nudges and the summary of the week. Friend requests
+what it wants: what friends drink, friends' goals and badges, nudges and cheers, and the summary of the week. Friend requests
 always come.
 
 ## Web app

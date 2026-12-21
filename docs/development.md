@@ -112,6 +112,7 @@ WebSocket, so the web app sends its token for `/notifications` as the subprotoco
 | POST 🔒 | `/me/invite/reset` | A new invite code; links with the old one stop working |
 | POST 🔒 | `/friends/invite` | Become friends at once with whoever the `code` in the body is the invite of (no request to accept: sharing the link was the consent) |
 | POST 🔒 | `/friends/{friendId}/nudge` | Remind a friend to drink (at most once every five minutes per friend) |
+| POST 🔒 | `/friends/{friendId}/drinks/{logId}/cheers` | Raise a glass to a friend's drink, the `logId` of their `friend_drank` notification; they get a `cheers` notification. Once per drink, within a day of it (409 the second time, 404 later or for a drink that isn't theirs) |
 | GET 🔒 | `/friends/leaderboard` | You and your friends with today's total, goal and streak, most drunk today first, and this week's total and days at the goal (`weekMl`, `weekGoalDays`, Monday to today), which the app ranks by when switched to the week. `tz` as for `/me/stats` |
 | GET | `/drinks` | Available drinks |
 | POST 🔒 | `/drink` | Log a drink with an optional `amountMl` (default 250) and `timeZone`; friends get notified, also when it takes you past your daily goal. A drink sent later, e.g. saved while offline, gives `loggedAt` (epoch ms, up to 30 days back) and a `clientId`, so sending it twice logs it once; friends only hear of it if it is less than an hour old. When it reaches today's goal, `streakDays` in the answer is the streak it made, and friends are told when that is one of the badge streaks (`STREAK_MILESTONES`) |

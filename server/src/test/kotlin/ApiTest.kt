@@ -43,6 +43,7 @@ import org.erbeenjoyers.drinkwater.api.DevicePlatform
 import org.erbeenjoyers.drinkwater.api.Language
 import org.erbeenjoyers.drinkwater.api.drinkLabel
 import org.erbeenjoyers.drinkwater.api.drinkName
+import org.erbeenjoyers.drinkwater.api.describe
 import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.DrinkLogRequest
 import org.erbeenjoyers.drinkwater.api.FriendRequestCreate
@@ -505,6 +506,54 @@ class ApiTest {
     }
 
     @Test
+    fun `raising a glass to a friend's drink`() = apiTest { client ->
+        val anna = DrinkWaterApi("http://localhost", client)
+        val bertil = DrinkWaterApi("http://localhost", client)
+        val cecilia = DrinkWaterApi("http://localhost", client)
+        val annaUser = anna.register("anna", "password123").user
+        val bertilUser = bertil.register("bertil", "password123").user
+        cecilia.register("cecilia", "password123")
+        bertil.acceptFriendRequest(anna.sendFriendRequest("bertil").request.id)
+        val water = anna.drinks().first()
+
+        coroutineScope {
+            val connected = CompletableDeferred<Unit>()
+            val received = async { bertil.notifications { connected.complete(Unit) }.first() }
+            withTimeout(5.seconds) { connected.await() }
+            val log = anna.logDrink(water.id, 330)
+
+            // Bertil hears of it with the log, which is what he raises his glass to.
+            val drank = withTimeout(5.seconds) { received.await() }
+            assertIs<Notification.FriendDrank>(drank)
+            assertEquals(log.id, drank.logId)
+            assertEquals("Skål! anna drack 330 ml vatten", drank.describe(Language.Swedish))
+        }
+
+        val log = anna.drinkHistory().single()
+        coroutineScope {
+            val connected = CompletableDeferred<Unit>()
+            val received = async { anna.notifications { connected.complete(Unit) }.first() }
+            withTimeout(5.seconds) { connected.await() }
+            bertil.cheers(annaUser.id, log.id)
+
+            val cheers = withTimeout(5.seconds) { received.await() }
+            assertEquals(Notification.Cheers(bertilUser, water, 330), cheers)
+            assertEquals("bertil skålar för dina 330 ml vatten", cheers.describe(Language.Swedish))
+        }
+
+        // Once per drink, only for friends, only the friend's own drinks.
+        assertEquals(HttpStatusCode.Conflict, assertFailsWith<ApiError> { bertil.cheers(annaUser.id, log.id) }.status)
+        assertEquals(HttpStatusCode.NotFound, assertFailsWith<ApiError> { cecilia.cheers(annaUser.id, log.id) }.status)
+        val own = bertil.logDrink(water.id)
+        assertEquals(HttpStatusCode.NotFound, assertFailsWith<ApiError> { bertil.cheers(annaUser.id, own.id) }.status)
+        assertEquals(HttpStatusCode.NotFound, assertFailsWith<ApiError> { anna.cheers(annaUser.id, log.id) }.status)
+
+        // A drink from yesterday is past toasting.
+        val old = anna.logDrink(water.id, loggedAt = System.currentTimeMillis() - 25.hours.inWholeMilliseconds)
+        assertEquals(HttpStatusCode.NotFound, assertFailsWith<ApiError> { bertil.cheers(annaUser.id, old.id) }.status)
+    }
+
+    @Test
     fun `a drink sent later keeps its time, is logged once and isn't news for friends`() {
         val push = RecordingPush()
         apiTest(push) { client ->
@@ -534,7 +583,7 @@ class ApiTest {
             // Sent right away, it is news as before, and a clock a little ahead counts as now.
             val ahead = anna.logDrink(water.id, 250, loggedAt = System.currentTimeMillis() + 60_000, clientId = "ahead")
             assertTrue(ahead.timestamp <= System.currentTimeMillis())
-            assertEquals(listOf("anna drank 250 ml water"), push.drain().map { it.second.body })
+            assertEquals(listOf("Cheers! anna drank 250 ml water"), push.drain().map { it.second.body })
 
             val tooOld = System.currentTimeMillis() - (MAX_LOG_DELAY_DAYS + 1).days.inWholeMilliseconds
             assertEquals(HttpStatusCode.BadRequest, assertFailsWith<ApiError> { anna.logDrink(water.id, loggedAt = tooOld) }.status)
@@ -635,7 +684,7 @@ class ApiTest {
             // Registering again with the choices changed takes effect.
             anna.registerDevice("phone-token", DevicePlatform.ANDROID)
             bertil.logDrink(bertil.drinks().first().id, 300)
-            assertEquals(listOf("bertil drank 300 ml water"), push.drain().map { it.second.body })
+            assertEquals(listOf("Cheers! bertil drank 300 ml water"), push.drain().map { it.second.body })
         }
     }
 
@@ -770,7 +819,7 @@ class ApiTest {
             val pushed = push.drain()
             assertEquals(setOf("phone", "old-phone"), pushed.map { it.first }.toSet())
             assertEquals(2, pushed.size)
-            assertTrue(pushed.all { it.second.body == "anna drank 330 ml water" })
+            assertTrue(pushed.all { it.second.body == "Cheers! anna drank 330 ml water" })
 
             // The token FCM reported as gone has been forgotten.
             anna.nudge(bertilUser.id)
