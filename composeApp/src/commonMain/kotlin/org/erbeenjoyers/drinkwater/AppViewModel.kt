@@ -119,6 +119,8 @@ data class FeedState(
     /** Newest first. Only holds what arrived while the app was open. */
     val items: List<FeedItem> = emptyList(),
     val connected: Boolean = false,
+    /** The friends' drinks the user raised a glass to, by log id, which takes away their Cheers button. */
+    val cheered: Set<Int> = emptySet(),
 )
 
 class AppViewModel(
@@ -653,6 +655,25 @@ class AppViewModel(
         getString(Res.string.nudged_message, friend.username)
     }
 
+    /** Raises a glass to a friend's drink, which tells them; once per drink, see [FeedState.cheered]. */
+    fun cheers(drank: Notification.FriendDrank) {
+        val logId = drank.logId ?: return
+        if (logId in feed.cheered) return
+        feed = feed.copy(cheered = feed.cheered + logId)
+        launchInSession {
+            try {
+                api.cheers(drank.friend.id, logId)
+                say(getString(Res.string.cheered_message, drank.friend.username))
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (expireSessionIfUnauthorized(e)) return@launchInSession
+                // 409: done already, from another device. Anything else may work on another try.
+                if (e !is ApiError || e.status != HttpStatusCode.Conflict) feed = feed.copy(cheered = feed.cheered - logId)
+                say(e.userMessage())
+            }
+        }
+    }
+
     /**
      * Keeps a connection for live notifications open until [stopListening] or logout, reconnecting
      * when it drops. Meant to follow the app being on screen.
@@ -699,7 +720,13 @@ class AppViewModel(
         feed = feed.copy(items = (listOf(item) + feed.items).take(MAX_FEED_ITEMS))
         refreshFriends()
         // In the feed all the same; the message is what the user may have turned off, like the push.
-        if (notificationChoices.wants(notification.kind)) say(notification.describe(appLanguage()))
+        if (!notificationChoices.wants(notification.kind)) return
+        val text = notification.describe(appLanguage())
+        if (notification is Notification.FriendDrank && notification.logId != null) {
+            say(Message(text, getString(Res.string.cheers), { cheers(notification) }))
+        } else {
+            say(text)
+        }
     }
 
     private fun authenticate(request: suspend () -> AuthResponse) {
@@ -803,6 +830,7 @@ class AppViewModel(
                     reminders = reminderSettings.takeIf { push.remindersFromServer },
                     timeZone = timeZone(),
                     choices = notificationChoices,
+                    appShowsPush = push.appShowsPush,
                 )
                 registeredPushToken = token
             } catch (e: PushUnavailable) {
@@ -889,7 +917,11 @@ class AppViewModel(
     }
 
     private suspend fun say(text: String, undo: (() -> Unit)? = null, long: Boolean = false) {
-        _messages.send(Message(text, if (undo != null) getString(Res.string.undo) else null, undo, long))
+        say(Message(text, if (undo != null) getString(Res.string.undo) else null, undo, long))
+    }
+
+    private suspend fun say(message: Message) {
+        _messages.send(message)
     }
 
     private fun newSessionJob(): Job = SupervisorJob(viewModelScope.coroutineContext.job)

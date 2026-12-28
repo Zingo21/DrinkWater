@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import drinkwater.composeapp.generated.resources.*
 import org.erbeenjoyers.drinkwater.FeedState
+import org.erbeenjoyers.drinkwater.api.Notification
 import org.erbeenjoyers.drinkwater.api.describe
 import org.erbeenjoyers.drinkwater.appLanguage
 import org.erbeenjoyers.drinkwater.muted
@@ -33,7 +36,7 @@ import org.erbeenjoyers.drinkwater.shallow
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun FeedScreen(state: FeedState) {
+fun FeedScreen(state: FeedState, onCheers: (Notification.FriendDrank) -> Unit) {
     val colors = MaterialTheme.colors
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         // Whether friends' drinks arrive right now: a filled dot when connected, a hollow one while connecting.
@@ -77,7 +80,22 @@ fun FeedScreen(state: FeedState) {
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.Top,
                             ) {
-                                Text(item.notification.describe(appLanguage()), Modifier.weight(1f), style = MaterialTheme.typography.body1)
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.notification.describe(appLanguage()), style = MaterialTheme.typography.body1)
+                                    val drank = item.notification as? Notification.FriendDrank
+                                    val logId = drank?.logId
+                                    if (drank != null && logId != null) {
+                                        val cheered = logId in state.cheered
+                                        TextButton(
+                                            onClick = { onCheers(drank) },
+                                            enabled = !cheered,
+                                            shape = CircleShape,
+                                            colors = ButtonDefaults.textButtonColors(backgroundColor = colors.shallow),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(top = 8.dp),
+                                        ) { Text(stringResource(if (cheered) Res.string.cheered else Res.string.cheers)) }
+                                    }
+                                }
                                 Text(
                                     item.receivedAt.clockTime(),
                                     style = MaterialTheme.typography.caption,

@@ -4,6 +4,12 @@
     <string name="reminder_channel">Drink reminders</string>
     <string name="reminder_title">Time for some water</string>
     <string name="reminder_text">It\'s been a while since you logged a drink.</string>
+    <!-- Pushes about friends and their Cheers button, PushNotifications.kt. -->
+    <string name="friends_channel">Friends</string>
+    <string name="cheers">Cheers</string>
+    <string name="cheered">You raised a glass to %1$s</string>
+    <string name="cheers_failed">Could not reach the server. Try again in the app.</string>
+    <string name="cheers_logged_out">Log in to DrinkWater to raise a glass.</string>
     <!-- The home screen widget, DrinkWidget.kt. -->
     <string name="widget_description">Today\'s water, and a button to log a glass</string>
     <string name="widget_of_goal">of %1$d ml today</string>

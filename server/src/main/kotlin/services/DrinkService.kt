@@ -92,7 +92,7 @@ class DrinkService(
         val user = users.findById(userId)
         if (logged.drink != null && user != null && now - timestamp <= NEWS_WINDOW_MILLIS) {
             val friendIds = friends.friendIds(userId)
-            notifications.sendToAll(friendIds, Notification.FriendDrank(user, logged.drink, timestamp, request.amountMl))
+            notifications.sendToAll(friendIds, Notification.FriendDrank(user, logged.drink, timestamp, request.amountMl, log.id))
             if (log.goalReached) {
                 notifications.sendToAll(friendIds, Notification.FriendReachedGoal(user, logged.goalMl))
             }

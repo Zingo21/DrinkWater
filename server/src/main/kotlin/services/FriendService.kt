@@ -1,6 +1,8 @@
 package services
 
 import database.Db
+import database.DrinkLogs
+import database.Drinks
 import database.FriendshipStatus
 import database.Friendships
 import database.Users
@@ -8,6 +10,7 @@ import io.ktor.http.HttpStatusCode
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
+import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.FriendRequestCreateResponse
 import org.erbeenjoyers.drinkwater.api.FriendRequestDto
 import org.erbeenjoyers.drinkwater.api.FriendRequestResult
@@ -18,6 +21,9 @@ import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
 
 const val NUDGE_COOLDOWN_MS = 5 * 60 * 1000L
+
+/** How long after a drink friends can still toast it; each friend once, see [FriendService.cheers]. */
+const val CHEERS_WINDOW_MS = 24 * 60 * 60 * 1000L
 
 /**
  * How often one user's friend requests to the same person notify them. Anyone can send anyone a request, and cancel
@@ -35,6 +41,9 @@ class FriendService(
 ) {
     private val random = SecureRandom()
     private val nudges = PairCooldown(NUDGE_COOLDOWN_MS)
+
+    /** Who toasted which drink, as (user, log): once each, which also bounds how often a drink can notify. */
+    private val cheered = PairCooldown(CHEERS_WINDOW_MS)
     private val requestNotifications = PairCooldown(FRIEND_REQUEST_NOTIFY_COOLDOWN_MS)
 
     /**
@@ -198,6 +207,37 @@ class FriendService(
      * every [NUDGE_COOLDOWN_MS]; the cooldowns are kept in memory and start over when the server restarts.
      */
     suspend fun nudge(userId: Int, friendId: Int) {
+        val user = friendOf(userId, friendId)
+        if (!nudges.tryStart(userId to friendId)) {
+            throw ApiException(HttpStatusCode.TooManyRequests, "You nudged them just now. Give them a few minutes.", swedish = "Du puffade nyss. Vänta några minuter.")
+        }
+        notifications.send(friendId, Notification.Nudge(user))
+    }
+
+    /**
+     * Toasts [friendId]'s drink [logId], which tells them who did. Each friend can toast a drink once, for
+     * [CHEERS_WINDOW_MS] after it was drunk. Like nudges, who toasted what is kept in memory only.
+     */
+    suspend fun cheers(userId: Int, friendId: Int, logId: Int) {
+        val user = friendOf(userId, friendId)
+        val since = System.currentTimeMillis() - CHEERS_WINDOW_MS
+        val toast = db.query {
+            (DrinkLogs innerJoin Drinks).selectAll()
+                .where {
+                    (DrinkLogs.id eq logId) and (DrinkLogs.userId eq friendId) and (DrinkLogs.timestamp greaterEq since)
+                }
+                .singleOrNull()
+                ?.let { Notification.Cheers(user, DrinkDto(it[Drinks.id], it[Drinks.name]), it[DrinkLogs.amountMl]) }
+        } ?: throw ApiException(HttpStatusCode.NotFound, "That drink can't be toasted any more", swedish = "Den drycken går inte att skåla för längre")
+
+        if (!cheered.tryStart(userId to logId)) {
+            throw ApiException(HttpStatusCode.Conflict, "You already raised a glass to that one", swedish = "Du har redan skålat för den")
+        }
+        notifications.send(friendId, toast)
+    }
+
+    /** [userId] as a user, if [friendId] is their friend. */
+    private suspend fun friendOf(userId: Int, friendId: Int): UserDto {
         val areFriends = db.query {
             !Friendships.selectAll()
                 .where { (Friendships.status eq FriendshipStatus.ACCEPTED) and between(userId, friendId) }
@@ -205,11 +245,7 @@ class FriendService(
         }
         val user = users.findById(userId)
         if (!areFriends || user == null) throw ApiException(HttpStatusCode.NotFound, "Friend not found", swedish = "Vännen finns inte")
-
-        if (!nudges.tryStart(userId to friendId)) {
-            throw ApiException(HttpStatusCode.TooManyRequests, "You nudged them just now. Give them a few minutes.", swedish = "Du puffade nyss. Vänta några minuter.")
-        }
-        notifications.send(friendId, Notification.Nudge(user))
+        return user
     }
 
     /** 128 random bits, base64url: impossible to guess, short enough for a QR code. */

@@ -53,6 +53,7 @@ class DeviceService(private val db: Db) {
             row[DeviceTokens.friendDrinks] = registration.friendDrinks
             row[DeviceTokens.friendGoals] = registration.friendGoals
             row[DeviceTokens.nudges] = registration.nudges
+            row[DeviceTokens.appShowsPush] = registration.appShowsPush
         }
         db.query {
             // A token the push service replaced leaves the device's old one behind, which would get every push twice.
@@ -115,4 +116,5 @@ fun ResultRow.toDevice() = Device(
         nudges = this[DeviceTokens.nudges],
         weeklySummary = this[DeviceTokens.weeklySummary],
     ),
+    appShowsPush = this[DeviceTokens.appShowsPush],
 )

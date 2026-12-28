@@ -97,6 +97,9 @@ object DeviceTokens : Table() {
     val friendDrinks = bool("notify_friend_drinks").default(true)
     val friendGoals = bool("notify_friend_goals").default(true)
     val nudges = bool("notify_nudges").default(true)
+
+    /** Whether the app shows its pushes itself, see [org.erbeenjoyers.drinkwater.api.DeviceRegistration.appShowsPush]. */
+    val appShowsPush = bool("app_shows_push").default(false)
     override val primaryKey = PrimaryKey(id)
 }
 

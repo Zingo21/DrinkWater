@@ -13,7 +13,8 @@ own group of friends.
 - Friends by invite link, QR code or username, and a leaderboard for today or this week.
 - Water, coffee, tea and more in one tap, a daily goal, streaks, badges and your history. Drinks logged offline are
   sent later, and the whole history exports to a spreadsheet.
-- Nudges, push notifications, reminders when you haven't had anything for a while, and a summary every Sunday.
+- Nudges, a Cheers button on friends' drinks, push notifications, reminders when you haven't had anything for a
+  while, and a summary every Sunday.
 - A home screen widget on Android, dark mode, and English and Swedish.
 
 ## Just want to use it?

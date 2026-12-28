@@ -2,6 +2,11 @@
     <string name="reminder_channel">Påminnelser att dricka</string>
     <string name="reminder_title">Dags för lite vatten</string>
     <string name="reminder_text">Det var ett tag sedan du loggade något att dricka.</string>
+    <string name="friends_channel">Vänner</string>
+    <string name="cheers">Skåla</string>
+    <string name="cheered">Du skålade med %1$s</string>
+    <string name="cheers_failed">Kunde inte nå servern. Försök igen i appen.</string>
+    <string name="cheers_logged_out">Logga in i DrinkWater för att skåla.</string>
     <string name="widget_description">Dagens vatten, och en knapp för att logga ett glas</string>
     <string name="widget_of_goal">av %1$d ml i dag</string>
     <string name="widget_log_water">+ %1$d ml vatten</string>

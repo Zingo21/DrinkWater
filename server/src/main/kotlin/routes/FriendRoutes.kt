@@ -42,6 +42,11 @@ fun Route.friendRoutes(friends: FriendService) {
                 call.respond(HttpStatusCode.NoContent)
             }
 
+            post("/{friendId}/drinks/{logId}/cheers") {
+                friends.cheers(call.userId, call.intParameter("friendId"), call.intParameter("logId"))
+                call.respond(HttpStatusCode.NoContent)
+            }
+
             post("/invite") {
                 val request = call.receive<InviteAcceptRequest>()
                 call.respond(friends.acceptInvite(call.userId, request.code))

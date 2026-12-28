@@ -1,6 +1,7 @@
 package org.erbeenjoyers.drinkwater
 
 import com.russhwolf.settings.MapSettings
+import org.erbeenjoyers.drinkwater.api.DrinkDto
 import org.erbeenjoyers.drinkwater.api.FriendRequestDto
 import org.erbeenjoyers.drinkwater.api.NotificationChoices
 import org.erbeenjoyers.drinkwater.api.Notification
@@ -30,12 +31,13 @@ class NotificationChoicesTest {
             Notification.FriendReachedGoal(anna, 2000),
             Notification.FriendStreak(anna, 7),
             Notification.Nudge(anna),
+            Notification.Cheers(anna, DrinkDto(1, "Vatten"), 250),
             Notification.FriendRequestReceived(FriendRequestDto(1, anna, me, 0)),
             Notification.FriendRequestAccepted(anna),
             Notification.InviteAccepted(anna),
         )
         assertEquals(
-            listOf(false, false, false, true, true, true),
+            listOf(false, false, false, false, true, true, true),
             all.map { quiet.wants(it.kind) },
         )
         assertNotEquals(quiet.wants(Notification.Nudge(anna).kind), NotificationChoices().wants(Notification.Nudge(anna).kind))

@@ -258,7 +258,7 @@ fun MainScreen(
                             shareLink = shareLink,
                         )
 
-                        Tab.Feed -> FeedScreen(viewModel.feed)
+                        Tab.Feed -> FeedScreen(viewModel.feed, onCheers = viewModel::cheers)
                     }
                 }
             }
